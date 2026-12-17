@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# runtime state (checkpoints, run stores, worktrees)
+.omega/
+state/
+.worktrees/
+work/
+
+# node / python
+node_modules/
+dist/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
