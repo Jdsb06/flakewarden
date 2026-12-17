@@ -4,10 +4,10 @@ Status per integration is only marked **verified** after it was exercised for re
 
 | Integration | Role | Status |
 |---|---|---|
-| Tirion (Sonar) | Builds this project; fixes flaky tests headless | not yet installed |
-| Tirion Vortex | SonarQube checks inside each Tirion fix | not yet configured |
-| SonarQube Cloud | Quality gate on main and on each fix branch | account pending |
-| Omega (Future AGI) | Workflow, agents, checkpoints, Tirion supervision | CLI 1.4.2 installed, offline echo test passed |
+| Tirion (Sonar) | Builds this project; fixes flaky tests headless | **verified**: 0.5.0.983, headless result-json runs with Copilot gpt-4.1 and Gemini |
+| Tirion Vortex | SonarQube checks inside each Tirion fix | **blocked**: org not entitled to Vortex (paid add-on); asked organisers |
+| SonarQube Cloud | Quality gate on main and on each fix branch | **verified**: token valid, project `Jdsb06_flakewarden`, gate "Sonar way", automatic analysis ran |
+| Omega (Future AGI) | Workflow, agents, checkpoints, Tirion supervision | **verified**: library 1.4.2 `runAgent` + `tool` on `google:gemini-3.5-flash` returned the correct tool result. `omega chat` with Gemini fails (sends `prompt_cache_key`, rejected by Gemini): feedback-form item |
 
 ## Configuration
 All secrets come from `.env` (see `.env.example`); never commit it.

@@ -14,9 +14,12 @@ Done
   refused (model_not_supported). Model chosen per run via
   `TIRION_BUILD_BASE_MODEL`.
 
-Blocked on the user
-- Enabling more Copilot models (or using Gemini as Tirion's provider).
-- SonarQube Cloud org/project + token; Gemini API key; `.env` filled in.
+- User created SonarQube Cloud org `jdsb06`, project, token, Gemini key; `.env` verified (values not printed).
+- Model benchmark done (see DECISIONS); Tirion default build model set to
+  Copilot gpt-4.1 in the user's Tirion settings (backup kept).
+
+Blocked
+- Vortex not enabled for the free org; user asking organisers.
 
 Next
 - Spikes: Omega agent on Gemini; Tirion headless JSON + Vortex; SonarQube
