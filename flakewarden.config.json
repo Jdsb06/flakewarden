@@ -1,0 +1,14 @@
+{
+  "sonar": {
+    "organization": "jdsb06",
+    "projectKey": "Jdsb06_flakewarden",
+    "region": "eu"
+  },
+  "omega": {
+    "model": "google:gemini-3.5-flash"
+  },
+  "paths": {
+    "runsDir": "runs",
+    "stateDir": "state"
+  }
+}
