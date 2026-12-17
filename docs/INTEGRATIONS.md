@@ -9,6 +9,18 @@ Status per integration is only marked **verified** after it was exercised for re
 | SonarQube Cloud | Quality gate on main and on each fix branch | **verified**: token valid, project `Jdsb06_flakewarden`, gate "Sonar way", automatic analysis ran |
 | Omega (Future AGI) | Workflow, agents, checkpoints, Tirion supervision | **verified**: library 1.4.2 `runAgent` + `tool` on `google:gemini-3.5-flash` returned the correct tool result. `omega chat` with Gemini fails (sends `prompt_cache_key`, rejected by Gemini): feedback-form item |
 
+| SonarQube MCP server (hosted) | Gives Tirion SonarQube tools (quality gate, issues, rules) | **verified**: added to Tirion as `sonarqube` (`https://api.sonarcloud.io/mcp`, token and org held as protected headers); headless Tirion run read gate status OK and 0 open issues |
+
+Notes
+- Tirion masks values it finds in the workspace `.env` (including the
+  non-secret project key) and refuses to pass masked values to MCP tools in
+  headless runs. Non-secret identifiers therefore belong in a committed config
+  file, not only in `.env`.
+- Local analysis via the MCP server JAR (`analyze_code_snippet`,
+  `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) returned 0 issues even for code with
+  obvious smells (bare except, `== None`), so it is not used. Analysis comes
+  from SonarQube Cloud automatic analysis of pushed branches.
+
 ## Configuration
 All secrets come from `.env` (see `.env.example`); never commit it.
 
