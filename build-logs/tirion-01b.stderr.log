@@ -1,0 +1,13 @@
+tirion: resuming a session recorded under github-copilot/gpt-4.1 with google/gemini-3.5-flash; provider-specific continuation state may not apply
+tirion: session sess_b81c56c221949a53
+tool: read_slice, src/scout/junit.ts
+tool: read_slice, test/junit.test.ts
+tool: apply_patch, src/scout/junit.ts
+tool: write_file, src/scout/reportlog.ts
+tool: write_file, test/reportlog.test.ts
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+tool: shell, node --test "test/**/*.test.ts"
+tool: glob, **/*.ts
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 6m 58s, 7 tool calls, 4 files, gemini-3.5-flash, 299,143 input and 6,105 output tokens, $0.15, session sess_b81c56c221949a53
