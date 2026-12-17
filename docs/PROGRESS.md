@@ -7,8 +7,15 @@ Done
   scaffold and docs only.
 - Omega CLI 1.4.2 installed; `omega chat --backend echo` smoke test passed.
 
+- Tirion 0.5.0.983 installed by the user; GitHub Copilot sign-in OK.
+- Spike: `tirion --prompt --mode ask --format result-json` works headless.
+  On the free educational Copilot plan only `gpt-4.1` was accepted;
+  gpt-5.3-codex, gpt-6-luna, claude-haiku-4.5, kimi-k3, mai-code-2-flash were
+  refused (model_not_supported). Model chosen per run via
+  `TIRION_BUILD_BASE_MODEL`.
+
 Blocked on the user
-- Tirion install + GitHub Copilot sign-in.
+- Enabling more Copilot models (or using Gemini as Tirion's provider).
 - SonarQube Cloud org/project + token; Gemini API key; `.env` filled in.
 
 Next
