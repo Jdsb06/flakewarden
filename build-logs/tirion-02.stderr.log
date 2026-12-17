@@ -1,9 +1,65 @@
-tirion: session sess_ce505f38d922a983
-tirion: provider retry 1, stream reconnect, retrying in 0s
-tool: glob, src/**/*
-tool: glob, test/**/*
-tool: read_slice
-tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
-tirion: failed after 6m 21s, 3 tool calls, 3 files, gemini-3.5-flash, 52,847 input and 1,977 output tokens, $0.03, session sess_ce505f38d922a983
-error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 1h8m48.564478951s. · wait for Google's daily reset or ask Google for more quota
-  next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_ce505f38d922a983`, or now on another provider's model with `tirion --resume sess_ce505f38d922a983 --build-provider-profile <profile> --build-base-model <id>`
+tirion: session sess_f1629f002107eba9
+tool: read_slice, src/scout/stats.ts
+tool: read_slice, flakewarden.config.json
+tool: read_slice, src/scout/reportlog.ts
+tool: read_slice, test/reportlog.test.ts
+tool: read_slice, test/stats.test.ts
+tool: read_slice, package.json
+tool: read_slice, tsconfig.json
+tool: apply_patch, src/log/night-log.ts
+tool: apply_patch, src/config.ts
+tool: apply_patch, test/store.test.ts
+tool: apply_patch, test/night-log.test.ts
+tool: apply_patch, test/config.test.ts
+tool: apply_patch, src/state/store.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, test/store.test.ts
+tool: apply_patch, test/night-log.test.ts
+tool: apply_patch, test/config.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, src/log/night-log.ts
+tool: apply_patch, src/state/store.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, test/night-log.test.ts
+tool: apply_patch, test/store.test.ts
+tool: apply_patch, test/night-log.test.ts, failed: search text was not found
+tool: read_slice, test/night-log.test.ts
+tool: apply_patch, test/night-log.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, test/store.test.ts
+tool: apply_patch, test/night-log.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, src/log/night-log.ts
+tool: apply_patch, src/state/store.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: read_slice, src/state/store.ts
+tool: apply_patch, src/state/store.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, test/store.test.ts
+tool: apply_patch, test/night-log.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, test/store.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, src/log/night-log.ts
+tool: apply_patch, test/night-log.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: apply_patch, src/log/night-log.ts
+tool: apply_patch, test/store.test.ts
+tool: apply_patch, test/night-log.test.ts
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tool: read_slice, test/store.test.ts
+tool: apply_patch, test/store.test.ts
+tirion: failed after 2m 42s, 49 tool calls, 11 failed, 13 files, gpt-4.1, 1,238,313 input and 9,128 output tokens, $0.00, session sess_f1629f002107eba9
+error: provider request failed: GitHub Copilot 429 Too Many Requests: Sorry, you've exceeded your rate limit for utility models. Please review our [Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). ; the provider asked to retry after 1h 17m 14s, longer than the 1m 00s Tirion waits
+  next: wait 1h 17m 14s, then retry it in the session with `tirion --resume sess_f1629f002107eba9`

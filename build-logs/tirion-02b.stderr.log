@@ -1,0 +1,20 @@
+tirion: resuming a session recorded under github-copilot/gpt-4.1 with google/gemini-3.5-flash; provider-specific continuation state may not apply
+tirion: session sess_f1629f002107eba9
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+tool: read_slice, src/state/store.ts
+tool: read_slice, src/log/night-log.ts
+tool: read_slice, test/store.test.ts
+tool: read_slice, src/state/store.ts
+tool: write_file, src/state/store.ts
+tool: write_file, src/log/night-log.ts
+tool: read_slice, test/store.test.ts
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+tool: write_file, test/store.test.ts
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+tool: read_slice, test/night-log.test.ts
+tool: read_slice, test/config.test.ts
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: failed after 14m 12s, 10 tool calls, 5 files, gemini-3.5-flash, 434,607 input and 9,178 output tokens, $0.15, session sess_f1629f002107eba9
+error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 12h2m30.529153301s. · wait for Google's daily reset or ask Google for more quota
+  next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_f1629f002107eba9`, or now on another provider's model with `tirion --resume sess_f1629f002107eba9 --build-provider-profile <profile> --build-base-model <id>`

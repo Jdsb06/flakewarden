@@ -4,10 +4,10 @@
 !.env.example
 
 # runtime state (checkpoints, run stores, worktrees)
-.omega/
-state/
-.worktrees/
-work/
+/.omega/
+/state/
+/.worktrees/
+/work/
 
 # node / python
 node_modules/
