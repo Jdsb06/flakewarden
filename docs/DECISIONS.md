@@ -38,3 +38,16 @@ Tirion reports "Vortex is not enabled for organization jdsb06". Sonar docs say
 Vortex needs a Team/Enterprise add-on. Asked the hackathon Discord how
 participants get it. Meanwhile the Verifier reads the quality gate and issues
 through the SonarQube Cloud Web API (works on the free plan).
+
+## 2026-12-17 — Zero budget: free model quotas only
+No paid credit is available. Measured limits on day 1: one Tirion task
+(~750k input tokens on Copilot gpt-4.1) triggered a ~4.5 h Copilot rate limit;
+two Gemini 3.5 Flash tasks (~300k tokens each) exhausted the Gemini free daily
+quota. Consequences for the design:
+- Scout, cause isolation (order bisection, isolation/load reruns) and the
+  verification gate are deterministic code: no model calls.
+- Model calls per flake: one Tirion fix attempt (max 2) and one short Omega
+  review. A per-night cap on fix attempts keeps the 6-hour run inside quotas.
+- The Fixer falls back across free providers (Copilot, Gemini, others the user
+  adds) when Tirion reports a quota/rate-limit failure, and parks the flake
+  as needs-human when all are exhausted, instead of stalling the night.

@@ -18,7 +18,12 @@ Done
 - Model benchmark done (see DECISIONS); Tirion default build model set to
   Copilot gpt-4.1 in the user's Tirion settings (backup kept).
 
+- Tirion task 01 (foundation, report-log parser, statistics) committed;
+  8/8 tests pass. Task 02 (state store) started on Gemini, stopped by the
+  Gemini free daily quota before writing code.
+
 Blocked
+- Free model quotas exhausted for today (Copilot ~16:45 IST, Gemini daily reset).
 - Vortex not enabled for the free org; user asking organisers.
 
 Next
