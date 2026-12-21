@@ -1,0 +1,8 @@
+tirion: session sess_c605b9b2cc9f1244
+tirion: provider retry 1, waiting for credentials, retrying in 1m 00s
+warning: MCP server sonarqube is serving a stale palette; discovery failed: couldn't connect to https://api.sonarcloud.io/mcp · host not found
+tool: glob, *.ts
+tool: glob, *.test.ts
+tool: glob, *
+tool: glob, *, failed: path does not exist or is inaccessible: No such file or directory (os error 2); requested path: test/fixtures/sample-repo; correct or locate the path with glob or grep, then retry
+tirion: completed in 31s, 3 tool calls, 1 failed, gpt-4.1, 28,682 input and 679 output tokens, $0.00, session sess_c605b9b2cc9f1244
