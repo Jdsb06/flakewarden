@@ -207,7 +207,7 @@ export function createNightTools(deps: NightToolsDeps) {
           resumeAttempt = checkpoint.attempt;
           resumeSessionId = checkpoint.sessionId;
           resumeFeedback = checkpoint.feedback;
-          log.log("fix", `resuming ${nodeId} from attempt ${resumeAttempt}`);
+          log.log("fix", `resuming ${nodeId}: ${resumeAttempt} attempt(s) were finished before the interruption`);
         }
 
         // Diagnose if needed - check if we already have diagnosis in evidence_json
