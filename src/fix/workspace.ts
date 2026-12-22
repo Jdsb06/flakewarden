@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { execGit } from "./git.ts";
 
 export interface FixWorktree {
   dir: string;
@@ -29,18 +29,12 @@ export function createFixWorktree(opts: {
 
   // Get base commit from startPoint (for night branch tip) or HEAD
   const baseCommit = startPoint
-    ? execFileSync("git", ["-C", repoDir, "rev-parse", startPoint], {
-        encoding: "utf-8",
-      }).trim()
-    : execFileSync("git", ["-C", repoDir, "rev-parse", "HEAD"], {
-        encoding: "utf-8",
-      }).trim();
+    ? execGit(["-C", repoDir, "rev-parse", startPoint]).trim()
+    : execGit(["-C", repoDir, "rev-parse", "HEAD"]).trim();
 
   // Reuse the worktree a killed run left at this location.
   if (fs.existsSync(path.join(dir, ".git"))) {
-    const current = execFileSync("git", ["-C", dir, "branch", "--show-current"], {
-      encoding: "utf-8",
-    }).trim();
+    const current = execGit(["-C", dir, "branch", "--show-current"]).trim();
     if (current === branch || current.startsWith(`${branch}-`)) {
       return { dir, branch: current, baseCommit };
     }
@@ -49,9 +43,7 @@ export function createFixWorktree(opts: {
   // Another night may own the branch name already; never share or move it.
   const exists = (name: string): boolean => {
     try {
-      execFileSync("git", ["-C", repoDir, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`], {
-        stdio: "ignore",
-      });
+      execGit(["-C", repoDir, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { stdio: "ignore" });
       return true;
     } catch {
       return false;
@@ -62,9 +54,7 @@ export function createFixWorktree(opts: {
 
   // Throws on failure: the fixer must never run in a directory that is not there.
   const startRef = startPoint ?? "HEAD";
-  execFileSync("git", ["-C", repoDir, "worktree", "add", "-b", free, dir, startRef], {
-    stdio: "pipe",
-  });
+  execGit(["-C", repoDir, "worktree", "add", "-b", free, dir, startRef], { stdio: "pipe" });
 
   return { dir, branch: free, baseCommit };
 }
@@ -80,9 +70,7 @@ export function collectDiff(
   // Get tracked diff
   let diff = "";
   try {
-    diff = execFileSync("git", ["-C", dir, "diff", baseCommit], {
-      encoding: "utf-8",
-    });
+    diff = execGit(["-C", dir, "diff", baseCommit]);
   } catch {
     // No diff or not a git repo
   }
@@ -90,10 +78,8 @@ export function collectDiff(
   // Get untracked files
   let untracked: string[] = [];
   try {
-    const status = execFileSync(
-      "git",
-      ["-C", dir, "ls-files", "--others", "--exclude-standard"],
-      { encoding: "utf-8" }
+    const status = execGit(
+      ["-C", dir, "ls-files", "--others", "--exclude-standard"]
     );
     untracked = status
       .split("\n")
@@ -143,9 +129,7 @@ export function commitFix(opts: { dir: string; message: string }): void {
   const { dir, message } = opts;
   try {
     // Check if there are changes to commit
-    const status = execFileSync("git", ["-C", dir, "status", "--porcelain"], {
-      encoding: "utf-8",
-    }).trim();
+    const status = execGit(["-C", dir, "status", "--porcelain"]).trim();
     if (!status) {
       // Nothing to commit - this is acceptable for mock workflows
       return;
@@ -155,9 +139,8 @@ export function commitFix(opts: { dir: string; message: string }): void {
   }
   
   try {
-    execFileSync("git", ["-C", dir, "add", "-A"], { encoding: "utf-8" });
-    execFileSync(
-      "git",
+    execGit(["-C", dir, "add", "-A"]);
+    execGit(
       [
         "-C",
         dir,
@@ -168,8 +151,7 @@ export function commitFix(opts: { dir: string; message: string }): void {
         "commit",
         "-m",
         message,
-      ],
-      { encoding: "utf-8" }
+      ]
     );
   } catch {
     // Nothing to commit or commit failed - acceptable for empty worktrees
@@ -178,5 +160,5 @@ export function commitFix(opts: { dir: string; message: string }): void {
 
 function sanitizeSlug(s: string): string {
   // Replace non-alphanumeric with -
-  return s.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  return s.replace(/[^a-zA-Z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "");
 }

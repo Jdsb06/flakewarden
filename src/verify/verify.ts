@@ -1,6 +1,7 @@
 import type { Diagnosis, RunPytestResult } from "../diagnose/diagnose.ts";
 import { checkDiff } from "../fix/guard.ts";
 import { collectDiff } from "../fix/workspace.ts";
+import { execGit } from "../fix/git.ts";
 import { runPytest } from "./pytest.ts";
 import type { TestOutcome } from "../scout/reportlog.ts";
 import { parseReportLog } from "../scout/reportlog.ts";
@@ -85,10 +86,7 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
   // Get branch name from worktree
   let branch = "";
   try {
-    const { execFileSync } = await import("node:child_process");
-    branch = execFileSync("git", ["-C", worktreeDir, "branch", "--show-current"], {
-      encoding: "utf-8",
-    }).trim();
+    branch = execGit(["-C", worktreeDir, "branch", "--show-current"]).trim();
   } catch {}
 
   // Step 2: Rerun under perturbation
@@ -334,7 +332,7 @@ export function findFailingRound(workDir: string, nodeId: string): number | null
       .filter(f => f.startsWith("round-") && f.endsWith(".jsonl"))
       .map(f => {
         const match = f.match(/round-(\d+)\.jsonl$/);
-        return match ? { file: f, round: parseInt(match[1] ?? "0", 10) } : null;
+        return match ? { file: f, round: Number(match[1]) } : null;
       })
       .filter((x): x is { file: string; round: number } => x !== null)
       .sort((a, b) => a.round - b.round);

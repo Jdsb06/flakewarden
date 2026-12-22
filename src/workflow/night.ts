@@ -11,7 +11,7 @@ import {
 } from "@future-agi/omega-core";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execGit } from "../fix/git.ts";
 import type { FlakeStore } from "../state/store.ts";
 import type { NightLog } from "../log/night-log.ts";
 import { runCommand } from "../scout/process.ts";
@@ -60,17 +60,8 @@ export function createNightTools(deps: NightToolsDeps) {
     description: "Initialize or resume night, record commit SHA and log status.",
     inputSchema: { nightId: "string", target: "string" },
     execute: async ({ nightId }: { nightId: string; target: string }) => {
-      const commitFile = path.join(workDir, ".commit.txt");
       fs.mkdirSync(workDir, { recursive: true });
-      await runCommand({
-        cmd: "git",
-        args: ["rev-parse", "HEAD"],
-        cwd: target.repoDir,
-        env: process.env,
-        timeoutSec: 10,
-        stdoutPath: commitFile,
-      });
-      const commit = fs.readFileSync(commitFile, "utf8").trim();
+      const commit = execGit(["-C", target.repoDir, "rev-parse", "HEAD"]).trim();
       const existing = store.getNight(nightId);
       if (existing) {
         log.log("night", `night resumed: ${nightId} commit=${commit}`);
@@ -163,33 +154,27 @@ export function createNightTools(deps: NightToolsDeps) {
       // Check if night branch exists, create from HEAD if not
       let nightBranchTip: string | undefined;
       try {
-        const branchExists = execFileSync("git", ["-C", target.repoDir, "branch", "--list", nightBranchName], {
-          encoding: "utf-8",
-        }).trim().includes(nightBranchName);
+        const branchExists = execGit(["-C", target.repoDir, "branch", "--list", nightBranchName]).trim().includes(nightBranchName);
         
         if (!branchExists) {
-          execFileSync("git", ["-C", target.repoDir, "branch", nightBranchName], { encoding: "utf-8" });
+          execGit(["-C", target.repoDir, "branch", nightBranchName]);
           log.log("fix", `created night branch ${nightBranchName}`);
         }
         
         // Create night worktree if needed
         if (!fs.existsSync(path.join(nightWorktreeDir, ".git"))) {
-          execFileSync("git", ["-C", target.repoDir, "worktree", "add", nightWorktreeDir, nightBranchName], {
-            encoding: "utf-8",
-          });
+          execGit(["-C", target.repoDir, "worktree", "add", nightWorktreeDir, nightBranchName]);
           log.log("fix", `created night worktree at ${nightWorktreeDir}`);
         }
         
         // Get night branch tip
-        nightBranchTip = execFileSync("git", ["-C", nightWorktreeDir, "rev-parse", "HEAD"], {
-          encoding: "utf-8",
-        }).trim();
+        nightBranchTip = execGit(["-C", nightWorktreeDir, "rev-parse", "HEAD"]).trim();
       } catch (e) {
         log.log("fix", `failed to create night branch: ${e}`);
       }
       
       const gitHead = (dir: string): string =>
-        execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf-8" }).trim();
+        execGit(["-C", dir, "rev-parse", "HEAD"]).trim();
 
       for (const flake of toFix) {
         const nodeId = flake.node_id;
@@ -270,7 +255,7 @@ export function createNightTools(deps: NightToolsDeps) {
         }
 
         // Create worktree - use night branch tip as startPoint if available
-        const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+        const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "");
         const startRef = nightBranchTip ? nightWorktreeDir : target.repoDir;
         const worktree = createFixWorktree({
           repoDir: startRef,
@@ -294,12 +279,59 @@ export function createNightTools(deps: NightToolsDeps) {
         const maxRateLimitRetries = 3;
         let rateLimitRetries = 0;
 
+        // 4. Before calling Tirion, check if night branch has accepted fixes
+        // and run full verification - if passes, skip Tirion
+        if (nightHasFixes) {
+          log.log("fix", `checking whether an accepted fix already cures ${nodeId}`);
+          try {
+            const preVerifyResult = await (capturedDeps.verifyFixFn ?? verifyFix)({
+              repoDir: target.repoDir,
+              worktreeDir: nightWorktreeDir,
+              pythonPath: target.python,
+              nodeId,
+              diagnosis,
+              baseCommit: nightBranchTip!,
+              knownFlaky: knownFlaky.filter(id => id !== nodeId),
+              loadWorkers: target.loadWorkers,
+              runs: 300, // Full verification
+              workDir,
+              skipGuard: true,
+            });
+            
+            if (preVerifyResult.ok) {
+              // Find the accepted fix that covers this flake
+              const coveringFix = store.listFlakes(nightId).find(
+                f => f.status === "accepted" && !JSON.parse(f.evidence_json ?? "{}").coveredBy
+              );
+              
+              store.transitionFlake(nightId, nodeId, store.getFlake(nightId, nodeId)!.status, "accepted", {
+                attempts: 0,
+                evidence_json: JSON.stringify({
+                  coveredBy: coveringFix?.node_id,
+                  preVerification: {
+                    runs: preVerifyResult.runs,
+                    failures: preVerifyResult.failures,
+                    fullSuiteOk: preVerifyResult.fullSuiteOk,
+                  },
+                }),
+              });
+              log.log("fix", `already fixed by change for ${coveringFix?.node_id ?? "unknown"}`);
+              results.push({ nodeId, status: "accepted", attempts: 0, reason: "already fixed by night branch" });
+              fixAccepted = true;
+            } else {
+              log.log("fix", `pre-verification failed, proceeding to fix: ${preVerifyResult.reasons.join(", ")}`);
+            }
+          } catch (e) {
+            log.log("fix", `pre-verification error: ${e}`);
+          }
+        }
+
         while (attempt < maxAttempts && !fixAccepted) {
           attempt++;
           log.log("fix", `attempt ${attempt}/${maxAttempts} for ${nodeId}`);
 
-          // Save checkpoint BEFORE attempt
-          store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
+          // Only finished attempts are counted: one cut off by a kill is run again.
+          store.saveCheckpoint(checkpointKey, { attempt: attempt - 1, sessionId: lastSessionId, feedback: lastFeedback });
 
           // Ensure we're in 'fixing' state (may already be there from previous iteration)
           const beforeStatus = store.getFlake(nightId, nodeId)?.status;
@@ -309,54 +341,6 @@ export function createNightTools(deps: NightToolsDeps) {
             store.transitionFlake(nightId, nodeId, "verifying", "fixing");
           }
           // If in 'fixing' state already, no transition needed
-
-          // 4. Before calling Tirion, check if night branch has accepted fixes
-          // and run full verification - if passes, skip Tirion
-          if (nightHasFixes && attempt === 1) {
-            log.log("fix", `checking whether an accepted fix already cures ${nodeId}`);
-            try {
-              const preVerifyResult = await (capturedDeps.verifyFixFn ?? verifyFix)({
-                repoDir: target.repoDir,
-                worktreeDir: nightWorktreeDir,
-                pythonPath: target.python,
-                nodeId,
-                diagnosis,
-                baseCommit: nightBranchTip!,
-                knownFlaky: knownFlaky.filter(id => id !== nodeId),
-                loadWorkers: target.loadWorkers,
-                runs: 300, // Full verification
-                workDir,
-                skipGuard: true,
-              });
-              
-              if (preVerifyResult.ok) {
-                // Find the accepted fix that covers this flake
-                const coveringFix = store.listFlakes(nightId).find(
-                  f => f.status === "accepted" && !JSON.parse(f.evidence_json ?? "{}").coveredBy
-                );
-                
-                store.transitionFlake(nightId, nodeId, "fixing", "accepted", {
-                  attempts: 0,
-                  evidence_json: JSON.stringify({
-                    coveredBy: coveringFix?.node_id,
-                    preVerification: {
-                      runs: preVerifyResult.runs,
-                      failures: preVerifyResult.failures,
-                      fullSuiteOk: preVerifyResult.fullSuiteOk,
-                    },
-                  }),
-                });
-                log.log("fix", `already fixed by change for ${coveringFix?.node_id ?? "unknown"}`);
-                results.push({ nodeId, status: "accepted", attempts: 0, reason: "already fixed by night branch" });
-                fixAccepted = true;
-                break; // Skip Tirion call
-              } else {
-                log.log("fix", `pre-verification failed, proceeding to fix: ${preVerifyResult.reasons.join(", ")}`);
-              }
-            } catch (e) {
-              log.log("fix", `pre-verification error: ${e}`);
-            }
-          }
 
           const fixResult = await (capturedDeps.runFixerFn ?? runFixer)({
             worktreeDir: worktree.dir,
@@ -400,16 +384,16 @@ export function createNightTools(deps: NightToolsDeps) {
               // Store in evidence that this was skipped
               lastFeedback = `not attempted: ${fixResult.error}`;
               lastSessionId = fixResult.sessionId;
-              store.saveCheckpoint(checkpointKey, { attempt: attempt + 1, sessionId: lastSessionId, feedback: lastFeedback });
+              store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
               continue;
             }
             // Max retries exceeded - leave resumable
             log.log("fix", `infrastructure error on ${nodeId}, max retries exceeded`);
-            store.transitionFlake(nightId, nodeId, "fixing", "needs-human", {
+            store.upsertFlake(nightId, nodeId, "fixing", {
               attempts: attempt,
               evidence_json: JSON.stringify({ diagnosis, reason: `not attempted: ${fixResult.error}` }),
             });
-            results.push({ nodeId, status: "needs-human", attempts: attempt, reason: fixResult.error });
+            results.push({ nodeId, status: "not-attempted", attempts: attempt, reason: fixResult.error });
             break;
           }
 
@@ -521,16 +505,14 @@ export function createNightTools(deps: NightToolsDeps) {
             
             // 3. Cherry-pick the fix commit onto the night branch
             try {
-              const fixCommitSha = execFileSync("git", ["-C", worktree.dir, "rev-parse", "HEAD"], {
-                encoding: "utf-8",
-              }).trim();
+              const fixCommitSha = execGit(["-C", worktree.dir, "rev-parse", "HEAD"]).trim();
               
-              execFileSync("git", [
+              execGit([
                 "-C", nightWorktreeDir,
                 "-c", "user.name=flakewarden",
                 "-c", "user.email=flakewarden@localhost",
                 "cherry-pick", fixCommitSha,
-              ], { encoding: "utf-8" });
+              ]);
 
               log.log("fix", `cherry-picked fix for ${nodeId} onto night branch`);
             } catch (e) {
@@ -538,7 +520,7 @@ export function createNightTools(deps: NightToolsDeps) {
               log.log("fix", `cherry-pick CONFLICT for ${nodeId}: ${e}`);
               // Abort the cherry-pick to leave a clean state
               try {
-                execFileSync("git", ["-C", nightWorktreeDir, "cherry-pick", "--abort"], { encoding: "utf-8" });
+                execGit(["-C", nightWorktreeDir, "cherry-pick", "--abort"]);
               } catch {}
               // Still proceed - the fix is accepted even if cherry-pick failed
             }
@@ -548,10 +530,7 @@ export function createNightTools(deps: NightToolsDeps) {
             fs.mkdirSync(patchesDir, { recursive: true });
             const patchPath = path.join(patchesDir, `${slug}.patch`);
             try {
-              const { execFileSync } = await import("node:child_process");
-              const patchContent = execFileSync("git", ["-C", worktree.dir, "format-patch", "-1", "--stdout"], {
-                encoding: "utf-8",
-              });
+              const patchContent = execGit(["-C", worktree.dir, "format-patch", "-1", "--stdout"]);
               fs.writeFileSync(patchPath, patchContent, "utf-8");
             } catch {
               // If patch generation fails, continue without it
@@ -668,6 +647,10 @@ export function createNightTools(deps: NightToolsDeps) {
 
         // Add fix information from evidence_json
         let fixInfo = "-";
+        const reason = f.evidence_json ? String(JSON.parse(f.evidence_json).reason ?? "") : "";
+        if (f.status === "fixing" && reason.startsWith("not attempted")) {
+          fixInfo = reason.replaceAll("\n", " ").replaceAll("|", "/").slice(0, 160);
+        }
         if (f.status === "accepted" || f.status === "needs-human") {
           const evidence = f.evidence_json ? JSON.parse(f.evidence_json) : {};
           const attempts = evidence.attempts ?? 1;

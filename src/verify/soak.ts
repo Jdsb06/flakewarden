@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
+import { execGit } from "../fix/git.ts";
 import type { FlakeStore } from "../state/store.ts";
 import type { NightLog } from "../log/night-log.ts";
 import type { RoundTarget } from "../scout/round.ts";
@@ -97,20 +97,16 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
       mkdirSync(worktreesDir, { recursive: true });
 
       // Check if branch already exists
-      const branches = execFileSync("git", ["-C", target.repoDir, "branch", "--list", branchName], {
-        encoding: "utf-8",
-      }).trim();
+      const branches = execGit(["-C", target.repoDir, "branch", "--list", branchName]).trim();
 
       if (!branches.includes(branchName)) {
         // Create branch from current HEAD
-        execFileSync("git", ["-C", target.repoDir, "branch", branchName], { encoding: "utf-8" });
+        execGit(["-C", target.repoDir, "branch", branchName]);
       }
 
       // Create worktree if it doesn't exist
       if (!existsSync(nightWorktreeDir)) {
-        execFileSync("git", ["-C", target.repoDir, "worktree", "add", nightWorktreeDir, branchName], {
-          encoding: "utf-8",
-        });
+        execGit(["-C", target.repoDir, "worktree", "add", nightWorktreeDir, branchName]);
       }
 
       nightBranch = branchName;

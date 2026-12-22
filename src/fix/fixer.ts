@@ -58,7 +58,7 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
   fs.mkdirSync(logDir, { recursive: true });
 
   // Generate slug from nodeId
-  const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "");
 
   // Write prompt file
   const promptPath = path.join(logDir, `fix-${slug}-${attempt}.prompt.md`);

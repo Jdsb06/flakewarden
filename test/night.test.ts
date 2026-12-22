@@ -361,3 +361,62 @@ test("restart skips finished flakes", async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+
+test("an attempt cut off mid-way is run again after a restart", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-fix-resume-"));
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  gitRepo(repoDir);
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "resume1", store });
+  const id = "test_r.py::test_flaky";
+  const attempts: number[] = [];
+  let crash = true;
+
+  const night = () =>
+    runNight({
+      store,
+      log,
+      target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+      nightId: "resume1",
+      hours: 0.001,
+      maxRounds: 1,
+      maxFixes: 1,
+      workDir: dir,
+      runsDir,
+      runScoutFn: async () => {
+        store.upsertFlake("resume1", id, "confirmed");
+        return { roundsRun: 1, candidates: [] };
+      },
+      diagnoseFlakeFn: async () => ({
+        nodeId: id,
+        cause: "nondeterministic-alone" as const,
+        polluters: [],
+        summary: "s",
+        reproCommand: "pytest",
+        evidence: { aloneRuns: 1, aloneFailures: 1, prefixRuns: 0, prefixFailures: 0, loadRuns: 0, loadFailures: 0 },
+      }),
+      runFixerFn: async ({ attempt, worktreeDir }: { attempt: number; worktreeDir: string }) => {
+        attempts.push(attempt);
+        if (crash) throw new Error("power cut");
+        writeFileSync(path.join(worktreeDir, "file.txt"), "fixed");
+        return { status: "completed" as const, resultPath: path.join(dir, "result.json") };
+      },
+      verifyFixFn: async () => ({ ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] }),
+      runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
+    });
+
+  const first = await night();
+  assert.notEqual(first.status, "succeeded");
+  crash = false;
+  const second = await night();
+
+  assert.equal(second.status, "succeeded");
+  assert.deepEqual(attempts, [1, 1]);
+  assert.equal(store.getFlake("resume1", id)?.status, "accepted");
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});

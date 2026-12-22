@@ -125,9 +125,9 @@ describe("verifyFix", () => {
       workDir: tmpDir,
     });
 
-    // Should have diff check pass and runs executed
-    // With real pytest it would fail, but we're testing structure
-    assert.ok(result.reasons.length >= 0);
+    // Nothing here can run a passing test, so the fix must not be accepted.
+    assert.equal(result.ok, false);
+    assert.ok(result.reasons.length > 0);
     assert.ok(result.runs <= 10);
   });
 
@@ -142,7 +142,18 @@ describe("verifyFix", () => {
     const baseCommit = execFileSync("git", ["-C", repoDir, "rev-parse", "HEAD"], { encoding: "utf-8" }).trim();
 
     // This test verifies the structure - real pytest execution would happen here
-    assert.ok(true);
+    const result = await verifyFix({
+      repoDir,
+      worktreeDir,
+      pythonPath: "python3",
+      nodeId: "test_x",
+      diagnosis,
+      baseCommit,
+      workDir: tmpDir,
+    });
+
+    assert.equal(result.ok, false);
+    assert.ok(result.failures <= 1, "verification stops at the first failure");
   });
 
   it("returns correct diff stat", async () => {
