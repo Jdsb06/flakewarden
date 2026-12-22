@@ -1,0 +1,26 @@
+From 04bb19267c774a9265365b7898aac793e88068d6 Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Wed, 23 Dec 2026 02:22:22 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_pdir_format.py::test_pdir_module
+
+---
+ tests/test_pdir_format.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/test_pdir_format.py b/tests/test_pdir_format.py
+index f2a16df..8d7323e 100644
+--- a/tests/test_pdir_format.py
++++ b/tests/test_pdir_format.py
+@@ -10,7 +10,7 @@ def test_formatter_integrity(fake_tty):
+         assert ac in _FORMATTER
+ 
+ 
+-def test_pdir_module(fake_tty):
++def test_pdir_module(fake_tty, clean_cached_modules):
+     import pdir
+     import m
+ 
+-- 
+2.53.0
+

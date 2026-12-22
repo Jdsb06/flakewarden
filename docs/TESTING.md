@@ -20,6 +20,9 @@ FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
 - Order bisection against a fixture repository with a known polluter.
 - Diff guard, fix worktrees, the Tirion launcher (with a fake Tirion).
 - Verifier: fails closed on errors, timeouts and missing results.
+- Investigator: path and `.env` refusal, limits, evidence checking, memory round
+  trip and ranking, and a night that records and does not repeat an investigation.
+- Pull request text, and two nights sharing one database.
 - Night workflow with fakes, and once with a real git repo and real pytest.
 - **Pull the plug:** `test/durable.test.ts` sends a real SIGKILL to a child
   process and checks that the finished step is not redone.
@@ -33,5 +36,8 @@ FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
 | `runs/trials/trial-3` | fix branch names collided across nights |
 | `runs/trials/trial-4` | first accepted fix: 0/300 failures, full suite passing |
 | `runs/trials/rehearsal-1` | every gate on; kill -9 and resume; 6 of 6 fixed by one change; 758 soak runs. Exposed the resume bug, and that Tirion had committed to the original checkout in trial-4 |
+
+| `runs/trials/pdir2-1` | second project: 1 of 4 fixed. The other 3 were correct fixes that the diff guard wrongly refused (fixed, with a test) |
+| `runs/trials/pdir2-2` | same project after the fix: 6 of 6 fixed on the first attempt; memory recalled |
 
 Each failed trial led to a fix and, where possible, a test.

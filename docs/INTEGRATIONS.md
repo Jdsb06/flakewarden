@@ -7,7 +7,7 @@ Status per integration is only marked **verified** after it was exercised for re
 | Tirion (Sonar) | Builds this project; fixes flaky tests headless | **verified**: 0.5.0.983, headless result-json runs; GLM-5 on Amazon Bedrock, earlier Copilot gpt-4.1 and Gemini |
 | Tirion Vortex | SonarQube checks inside each Tirion fix | **not available**: org not entitled to Vortex (paid add-on) |
 | SonarQube Cloud | Quality gate on main and on each fix | main: project `Jdsb06_flakewarden`, automatic analysis. Fixes: project `Jdsb06_flakewarden-knack`, analysed with `@sonar/scan` |
-| Omega (Future AGI) | Night workflow, checkpoints, review agent | **verified**: 1.4.2 workflow runner, `runAgent` + `tool`, `ChatCompletionsCompatibleProvider` against Bedrock |
+| Omega (Future AGI) | Night workflow, checkpoints, Investigator, review agent, memory | **verified**: 1.4.2 workflow runner, `runAgent` + `tool`, `ChatCompletionsCompatibleProvider` against Bedrock, `FileMemoryStore` from `omega-memory` |
 | SonarQube MCP server (hosted) | Gives Tirion SonarQube tools | **verified**: added to Tirion as `sonarqube`; a headless run read the gate status and issues |
 
 Notes

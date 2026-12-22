@@ -1,0 +1,106 @@
+2026-12-23T02:14:29+05:30 [night] night started: pdir2-2 target=/tmp/claude-1000/s/477121624682/scratchpad/iso/work/pdir2 commit=f14b57ff6efa72f2fd5ae5ac440cd97dca42efb0
+2026-12-23T02:14:30+05:30 [scout] round 1 [shuffle] seed=1966551588 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:30+05:30 [scout] round 2 [shuffle] seed=795355849 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:31+05:30 [scout] round 3 [load] seed=921721284 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:31+05:30 [scout] round 4 [shuffle] seed=801708014 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:31+05:30 [scout] round 5 [shuffle] seed=1388742265 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:32+05:30 [scout] round 6 [load] seed=288066820 passed=41 failed=4 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:32+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_dir_without_argument failed 1/6 runs
+2026-12-23T02:14:32+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_pdir_module failed 1/6 runs
+2026-12-23T02:14:32+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_pdir_object failed 1/6 runs
+2026-12-23T02:14:32+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_slots failed 1/6 runs
+2026-12-23T02:14:32+05:30 [scout] round 7 [shuffle] seed=1742211379 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:33+05:30 [scout] round 8 [shuffle] seed=225209045 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:33+05:30 [scout] round 9 [load] seed=658206325 passed=41 failed=4 error=0 skipped=1 in 0.6s
+2026-12-23T02:14:34+05:30 [scout] round 10 [shuffle] seed=1229823060 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:34+05:30 [scout] round 11 [shuffle] seed=1856753158 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:34+05:30 [scout] round 12 [load] seed=1674183585 passed=43 failed=2 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:34+05:30 [scout] NEW FLAKE tests/test_search.py::test_search_with_argument failed 1/12 runs
+2026-12-23T02:14:34+05:30 [scout] NEW FLAKE tests/test_search.py::test_search_without_argument failed 1/12 runs
+2026-12-23T02:14:35+05:30 [scout] round 13 [shuffle] seed=1380579948 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:35+05:30 [scout] round 14 [shuffle] seed=407760603 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:35+05:30 [scout] round 15 [load] seed=511390908 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:36+05:30 [scout] round 16 [shuffle] seed=2120074185 passed=39 failed=6 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:36+05:30 [scout] round 17 [shuffle] seed=1659335353 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:37+05:30 [scout] round 18 [load] seed=1456262550 passed=39 failed=6 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:37+05:30 [scout] round 19 [shuffle] seed=1564247920 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:37+05:30 [scout] round 20 [shuffle] seed=1217852822 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:38+05:30 [scout] round 21 [load] seed=1023214106 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:38+05:30 [scout] round 22 [shuffle] seed=1683119450 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:38+05:30 [scout] round 23 [shuffle] seed=1238841908 passed=41 failed=4 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:39+05:30 [scout] round 24 [load] seed=174944601 passed=39 failed=6 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:39+05:30 [scout] round 25 [shuffle] seed=1530505724 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:40+05:30 [scout] round 26 [shuffle] seed=1517231119 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:40+05:30 [scout] round 27 [load] seed=1068557529 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:41+05:30 [scout] round 28 [shuffle] seed=1681497985 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:14:41+05:30 [scout] round 29 [shuffle] seed=463759924 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:14:42+05:30 [scout] round 30 [load] seed=1726698140 passed=41 failed=4 error=0 skipped=1 in 0.4s
+2026-12-23T02:14:42+05:30 [scout] scout finished: rounds=30 flaky=6
+2026-12-23T02:14:42+05:30 [triage] selected 6: tests/test_pdir_format.py::test_dir_without_argument, tests/test_pdir_format.py::test_pdir_module, tests/test_pdir_format.py::test_pdir_object, tests/test_pdir_format.py::test_slots, tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument
+2026-12-23T02:14:42+05:30 [fix] processing 6 flake(s)
+2026-12-23T02:14:42+05:30 [fix] created night branch flakewarden/night-pdir2-2
+2026-12-23T02:14:42+05:30 [fix] created night worktree at /tmp/claude-1000/s/477121624682/scratchpad/iso/state/work/pdir2-2/worktrees/night
+2026-12-23T02:14:46+05:30 [fix] diagnosed tests/test_pdir_format.py::test_dir_without_argument: order-dependent
+2026-12-23T02:14:46+05:30 [investigate] investigating tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:15:28+05:30 [investigate] experiments=2 recalled=1 root cause: The test `test_dir_without_argument` is missing the `clean_cached_modules` fixture. When `test_env_d
+2026-12-23T02:15:28+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:18:09+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:18:23+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:18:23+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_dir_without_argument onto night branch
+2026-12-23T02:18:23+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:18:30+05:30 [fix] diagnosed tests/test_pdir_format.py::test_pdir_module: order-dependent
+2026-12-23T02:18:30+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:18:30+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:18:30+05:30 [investigate] investigating tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:19:12+05:30 [investigate] experiments=4 recalled=2 root cause: The test `test_pdir_module` is missing the `clean_cached_modules` fixture. When `test_env_disable_co
+2026-12-23T02:19:12+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:22:03+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:22:22+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:22:22+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_pdir_module onto night branch
+2026-12-23T02:22:22+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:22:26+05:30 [fix] diagnosed tests/test_pdir_format.py::test_pdir_object: order-dependent
+2026-12-23T02:22:26+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:22:27+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:22:27+05:30 [investigate] investigating tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:23:02+05:30 [investigate] experiments=2 recalled=3 root cause: The test `test_pdir_object` is missing the `clean_cached_modules` fixture. When `test_env_disable_co
+2026-12-23T02:23:02+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:25:12+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:25:28+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:25:28+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_pdir_object onto night branch
+2026-12-23T02:25:28+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:25:32+05:30 [fix] diagnosed tests/test_pdir_format.py::test_slots: order-dependent
+2026-12-23T02:25:32+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_slots
+2026-12-23T02:25:32+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:25:32+05:30 [investigate] investigating tests/test_pdir_format.py::test_slots
+2026-12-23T02:26:06+05:30 [investigate] experiments=2 recalled=4 root cause: The test `test_slots` is missing the `clean_cached_modules` fixture. When `test_env_disable_color_ev
+2026-12-23T02:26:06+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_slots
+2026-12-23T02:28:35+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_slots
+2026-12-23T02:28:51+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:28:51+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_slots onto night branch
+2026-12-23T02:28:51+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_slots
+2026-12-23T02:28:55+05:30 [fix] diagnosed tests/test_search.py::test_search_with_argument: order-dependent
+2026-12-23T02:28:55+05:30 [fix] checking whether an accepted fix already cures tests/test_search.py::test_search_with_argument
+2026-12-23T02:28:55+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:28:55+05:30 [investigate] investigating tests/test_search.py::test_search_with_argument
+2026-12-23T02:29:38+05:30 [investigate] experiments=2 recalled=5 root cause: The test `test_search_with_argument` is missing the `clean_cached_modules` fixture. When `test_confi
+2026-12-23T02:29:38+05:30 [fix] attempt 1/2 for tests/test_search.py::test_search_with_argument
+2026-12-23T02:31:46+05:30 [fix] running reviewer for tests/test_search.py::test_search_with_argument
+2026-12-23T02:32:09+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:32:09+05:30 [fix] cherry-picked fix for tests/test_search.py::test_search_with_argument onto night branch
+2026-12-23T02:32:09+05:30 [fix] accepted fix for tests/test_search.py::test_search_with_argument
+2026-12-23T02:32:13+05:30 [fix] diagnosed tests/test_search.py::test_search_without_argument: order-dependent
+2026-12-23T02:32:13+05:30 [fix] checking whether an accepted fix already cures tests/test_search.py::test_search_without_argument
+2026-12-23T02:32:13+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:32:13+05:30 [investigate] investigating tests/test_search.py::test_search_without_argument
+2026-12-23T02:32:54+05:30 [investigate] experiments=3 recalled=5 root cause: The test `test_search_without_argument` is missing the `clean_cached_modules` fixture. When `test_co
+2026-12-23T02:32:54+05:30 [fix] attempt 1/2 for tests/test_search.py::test_search_without_argument
+2026-12-23T02:35:03+05:30 [fix] running reviewer for tests/test_search.py::test_search_without_argument
+2026-12-23T02:35:15+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:35:15+05:30 [fix] cherry-picked fix for tests/test_search.py::test_search_without_argument onto night branch
+2026-12-23T02:35:15+05:30 [fix] accepted fix for tests/test_search.py::test_search_without_argument
+2026-12-23T02:35:15+05:30 [fix] finished: 6 accepted, 0 need human
+2026-12-23T02:35:15+05:30 [soak] summary: runs=0 failures=0 bound=N/A
+2026-12-23T02:35:15+05:30 [soak] final: runs=0 failures=0 bound=N/A unique_failures=0
+2026-12-23T02:35:15+05:30 [soak] finished: runs=0 failures=0
+2026-12-23T02:35:15+05:30 [report] pull request text written: /tmp/claude-1000/s/477121624682/scratchpad/iso/runs/pdir2-2/pull-request.md
+2026-12-23T02:35:15+05:30 [report] morning report written: /tmp/claude-1000/s/477121624682/scratchpad/iso/runs/pdir2-2-morning-report.md

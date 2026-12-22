@@ -86,3 +86,26 @@ done by hand.
 
 To run the knack target: clone microsoft/knack into `work/knack`, create
 `work/knack/.venv`, then `pip install -e . pytest pytest-randomly pytest-reportlog`.
+
+## 2026-12-22 (night) to 23: the full pipeline
+
+Who wrote what:
+- **Tirion (GLM-5 on Bedrock):** the Diagnostician (task 05), Fixer and Verifier
+  (06, 06c), review agent, SonarQube step, soak and night branch (07, 07b, 07c),
+  SonarQube cleanup (08), Investigator and memory (09, 09b), pull request text and
+  nightly timer (10, 10b). Also every flaky-test fix made at night. Specs are in
+  `tirion-tasks/`, session outputs in `build-logs/`; runs 07 and 07b stopped early
+  (connection drop, output limit) and were resumed.
+- **Claude Code:** the specs and reviews, and fixes for what review and trials
+  found:
+  - the target's analysis pointed at our own SonarQube project; a missing token
+    or unfinished analysis could pass; the review agent got the wrong input type;
+  - the "already cured?" check, the soak deadline and report;
+  - an interrupted check counted as a used attempt (found by the kill test);
+  - a guard against the agent writing to the user's checkout;
+  - a symlink to `.env` was readable by the Investigator; cured tests were still
+    investigated;
+  - the diff guard refused a changed test signature (found on pdir2);
+  - `deploy/night.sh`, docs.
+
+Real runs are listed in `docs/TESTING.md`.

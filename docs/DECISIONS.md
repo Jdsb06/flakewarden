@@ -70,3 +70,12 @@ excluded there because no coverage data is uploaded.
 ## 2026-12-22 — Fixes are never pushed or merged
 The target is someone else's repository. Accepted fixes stay on a local branch
 and as patch files for a person to review.
+
+## 2026-12-23 — An Investigator agent that only advises
+Bisection names the polluting test but not the leaked state. An Omega agent now
+investigates that with experiments and remembers the answer for later nights. It
+cannot accept or reject a fix, so a wrong or missing answer costs at most some
+model calls. The gates stay deterministic.
+
+## 2026-12-23 — Night ids are dated 12 hours back
+A nightly timer must resume the same night after a restart past midnight.

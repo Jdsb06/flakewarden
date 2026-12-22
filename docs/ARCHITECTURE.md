@@ -11,15 +11,31 @@ does not persist checkpoints itself.
 |---|---|---|
 | Scout | deterministic | `src/scout/` |
 | Diagnostician | deterministic (rerun and bisection) | `src/diagnose/` |
+| Investigator | Omega agent with tools, advice only | `src/agents/investigator.ts` |
+| Memory across nights | Omega `FileMemoryStore` | `src/agents/memory.ts` |
 | Fixer | Tirion, headless | `src/fix/` |
 | Verifier | deterministic gate | `src/verify/verify.ts`, `pytest.ts` |
 | SonarQube check | scanner and Web API | `src/verify/sonar.ts` |
 | Review agent | Omega agent with tools, veto only | `src/agents/reviewer.ts` |
 | Soak | deterministic | `src/verify/soak.ts` |
+| Handoff | morning report and pull request text | `src/workflow/night.ts`, `src/report/` |
 | State and log | SQLite, one fsync'd line per event | `src/state/`, `src/log/` |
 
 The Diagnostician was planned as a model agent. Bisection gives an exact answer
-for free, so no model is involved there.
+for free, so no model is involved there. Bisection says *which* test pollutes; the
+Investigator says *why*.
+
+## The Investigator
+It runs in the fix worktree before the first Tirion attempt, only for tests that
+no earlier change already cured. Its tools: read a file, search the Python code,
+run a chosen list of tests in a chosen order, recall past fixes, submit findings.
+
+- It must run at least one experiment before it may submit.
+- Limits: 8 test runs, 40 tool calls, 8 minutes.
+- Paths outside the repository (also through symlinks) and `.env` files are refused.
+- Evidence entries that do not point at a real file and line are dropped.
+- Its result is checkpointed, shown to Tirion as a hypothesis to check, and
+  printed in the morning report. It cannot accept or reject anything.
 
 ## Flake detection
 - A test is flaky only if it both passed and failed on the same commit.

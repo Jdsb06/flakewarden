@@ -12,7 +12,8 @@ with Tirion (Sonar), SonarQube Cloud and Omega (Future AGI).
 ```mermaid
 flowchart LR
   S[Scout<br/>rerun the suite in shuffled order] --> D[Diagnostician<br/>isolate the polluting test]
-  D --> F[Fixer<br/>Tirion in a git worktree]
+  D --> I[Investigator<br/>Omega agent: reads code,<br/>runs experiments, remembers]
+  I --> F[Fixer<br/>Tirion in a git worktree]
   F --> V{Verifier<br/>diff guard, 300 reruns,<br/>full suite}
   V -->|rejected, with reasons| F
   V --> Q{SonarQube<br/>quality gate}
@@ -28,6 +29,10 @@ flowchart LR
   if it both passed and failed on the same commit.
 - **Diagnostician** reruns the failing order and bisects it down to the test that
   leaks state into the victim.
+- **Investigator** (an Omega agent with tools) reads the code, runs experiments
+  to test a root-cause hypothesis, and recalls what earlier nights learned (Omega
+  memory). Tirion gets its hypothesis to check. It only advises: if it fails, the
+  fix goes ahead without it.
 - **Fixer** gives Tirion the diagnosis and a command that reproduces the failure,
   inside a private copy of your repository.
 - **Verifier** is plain code, not a model. It refuses diffs that add retries,
@@ -42,13 +47,16 @@ flowchart LR
 
 Flakewarden never edits your checked-out files or your default branch. Accepted fixes
 land on a local branch `flakewarden/night-<id>` and as patch files under
-`runs/<id>/patches/`, for a person to review in the morning. It compares your
+`runs/<id>/patches/`, for a person to review in the morning, with a morning
+report (including why each test was flaky) and a ready pull request text in
+`runs/<id>/pull-request.md`. It compares your
 checkout before and after every Tirion call and stops fixing if anything changed.
 
 ## Results so far
 
-Measured on [microsoft/knack](https://github.com/microsoft/knack) at `52f769a`
-(245 tests). Logs are in `runs/`, failed trials included.
+All logs are in `runs/`, failed trials included.
+
+On [microsoft/knack](https://github.com/microsoft/knack) at `52f769a` (245 tests):
 
 - The Scout found 6 order-dependent flaky tests in 9 rounds.
 - The first accepted fix (`runs/trials/trial-4`): one test file changed (+9/-2),
@@ -57,22 +65,55 @@ Measured on [microsoft/knack](https://github.com/microsoft/knack) at `52f769a`
   every gate on; the night survived `kill -9` and resumed; 758 soak runs without
   a failure. It started one commit past upstream, see its notes.
 
+On [pdir2](https://github.com/laike9m/pdir2) at `f14b57f` (`runs/trials/pdir2-2`):
+
+- 6 order-dependent flaky tests found and all 6 fixed, each on Tirion's first
+  attempt, with 0 failures in 300 reruns each and the full suite passing.
+- The Investigator recalled the lessons of the night before.
+- No SonarQube step or soak in that run, see `runs/trials/pdir2-notes.md`. The
+  run before it (`pdir2-1`) found a bug in our diff guard.
+
 ## Quick start
 
 Needs Node 22.18 or newer, Python 3.10 or newer, git, and the Tirion CLI.
 
 ```bash
 npm install
-cp .env.example .env    # then fill it in; never commit it
+npm install --prefix work/tools @sonar/scan   # SonarQube scanner
+cp .env.example .env                          # then fill it in; never commit it
+```
+
+Tirion needs a provider profile for the model, in
+`~/.tirion/config/user-settings.toml`:
+
+```toml
+[provider_profiles.mantle]
+service = "vllm"
+base_url = "https://bedrock-mantle.us-east-1.api.aws/v1"
+authentication = { primary = { source = "environment", name = "AWS_BEARER_TOKEN_BEDROCK" } }
+```
+
+Load the keys into your shell before a night:
+
+```bash
+set -a; . ./.env; set +a
 ```
 
 Set up a target (knack is preconfigured):
 
 ```bash
 git clone https://github.com/microsoft/knack work/knack
+git -C work/knack checkout -b baseline 52f769a   # where the flaky tests are
 python3 -m venv work/knack/.venv
 work/knack/.venv/bin/pip install -e work/knack pytest pytest-randomly pytest-reportlog
 ```
+
+`pdir2` is set up the same way, from `https://github.com/laike9m/pdir2` at
+`f14b57f`.
+
+The SonarQube settings in `flakewarden.config.json` point at our projects; use
+your own organisation and project keys, or remove `sonarProjectKey` from a target
+to run without that check.
 
 Run a night:
 
@@ -97,9 +138,7 @@ Targets and models live in `flakewarden.config.json`; secrets live in `.env`.
 | `targets.<name>.loadWorkers` | busy processes started for the CPU-pressure reruns |
 | `targets.<name>.sonarProjectKey` | SonarQube Cloud project for that target's fixes; leave out to skip the check |
 | `fixer.provider`, `fixer.model` | Tirion provider profile and model |
-| `reviewer` | OpenAI-compatible endpoint and model for the review agent |
-
-The SonarQube check needs the scanner: `npm install --prefix work/tools @sonar/scan`.
+| `investigator`, `reviewer` | OpenAI-compatible endpoint and model for the two Omega agents; leave out to run without |
 
 ## Tools used
 
@@ -107,7 +146,9 @@ The SonarQube check needs the scanner: `npm install --prefix work/tools @sonar/s
   `tirion-tasks/`, and writes every flaky-test fix at night. Models used: GLM-5 on
   Amazon Bedrock, and earlier GPT-4.1 (GitHub Copilot) and Gemini 3.5 Flash.
   Session outputs are in `build-logs/`.
-- **Omega**: the durable night workflow and the review agent.
+- **Omega**: the durable night workflow, the Investigator and review agents
+  (`runAgent` with tools) and the memory the Investigator keeps across nights
+  (`FileMemoryStore`).
 - **SonarQube Cloud**: quality gate on this repository's main branch and on fixes.
   Tirion also has the hosted SonarQube MCP server.
 - **Claude Code** (secondary tool): architecture, specs, review, running tests,

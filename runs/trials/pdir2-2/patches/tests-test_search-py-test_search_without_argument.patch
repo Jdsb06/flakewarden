@@ -1,0 +1,23 @@
+From 7daed89e9c09d01f69646d40dac3a12e79b56162 Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Wed, 23 Dec 2026 02:35:15 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_search.py::test_search_without_argument
+
+---
+ tests/test_search.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/test_search.py b/tests/test_search.py
+index fefaa7d..b2b0758 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -1,4 +1,4 @@
+-def test_search_without_argument(fake_tty):
++def test_search_without_argument(fake_tty, clean_cached_modules):
+     import pdir
+ 
+     foo = 1
+-- 
+2.53.0
+
