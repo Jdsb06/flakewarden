@@ -21,7 +21,7 @@ import { checkpointSaver, runDurable } from "./durable.ts";
 import { diagnoseFlake, type Diagnosis } from "../diagnose/diagnose.ts";
 import { createFixWorktree, collectDiff, commitFix } from "../fix/workspace.ts";
 import { runFixer } from "../fix/fixer.ts";
-import { verifyFix } from "../verify/verify.ts";
+import { verifyFix, findFailingRound } from "../verify/verify.ts";
 import type { FlakewardenConfig } from "../config.ts";
 
 export interface NightToolsDeps {
@@ -36,10 +36,11 @@ export interface NightToolsDeps {
   diagnoseFlakeFn?: typeof diagnoseFlake;
   runFixerFn?: typeof runFixer;
   verifyFixFn?: typeof verifyFix;
+  waitFn?: (ms: number) => Promise<void>;
 }
 
 export function createNightTools(deps: NightToolsDeps) {
-  const { store, log, target, workDir, runsDir, now = () => new Date(), runScoutFn = runScout, diagnoseFlakeFn, runFixerFn, verifyFixFn, config } = deps;
+  const { store, log, target, workDir, runsDir, now = () => new Date(), runScoutFn = runScout, diagnoseFlakeFn, runFixerFn, verifyFixFn, config, waitFn } = deps;
   const prepareTool = tool({
     name: "prepare",
     description: "Initialize or resume night, record commit SHA and log status.",
@@ -108,6 +109,10 @@ export function createNightTools(deps: NightToolsDeps) {
     },
   });
 
+  // Default wait function
+  const defaultWait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+  const wait = waitFn ?? defaultWait;
+
   // Capture deps for use in fix tool
   const capturedDeps = deps;
 
@@ -117,7 +122,13 @@ export function createNightTools(deps: NightToolsDeps) {
     inputSchema: { nightId: "string", maxFixes: "string" },
     execute: async ({ nightId, maxFixes }: { nightId: string; maxFixes: string | number }) => {
       const limit = Number(maxFixes);
-      const selectedFlakes = store.listFlakes(nightId).filter(f => f.status === "confirmed" || f.status === "diagnosed");
+      const selectedFlakes = store.listFlakes(nightId).filter(f => 
+        f.status === "confirmed" || 
+        f.status === "diagnosed" ||
+        f.status === "diagnosing" ||
+        f.status === "fixing" ||
+        f.status === "verifying"
+      );
       const toFix = selectedFlakes.slice(0, limit);
       log.log("fix", `processing ${toFix.length} flake(s)`);
 
@@ -132,6 +143,9 @@ export function createNightTools(deps: NightToolsDeps) {
       const logDir = path.join(runsDir, nightId, "fix-logs");
       fs.mkdirSync(logDir, { recursive: true });
 
+      // Collect all flaky candidate node ids for knownFlaky
+      const knownFlaky = store.flakyCandidates(nightId).map(c => c.nodeId);
+
       for (const flake of toFix) {
         const nodeId = flake.node_id;
         const checkpointKey = `fix:${nightId}:${nodeId}`;
@@ -143,37 +157,68 @@ export function createNightTools(deps: NightToolsDeps) {
           continue;
         }
 
-        // Diagnose if needed
+        // Resume safety: check for checkpoint
+        let resumeAttempt = 0;
+        let resumeSessionId: string | undefined;
+        let resumeFeedback: string | undefined;
+        
+        const checkpoint = store.loadCheckpoint<{ attempt: number; sessionId?: string; feedback?: string }>(checkpointKey);
+        if (checkpoint) {
+          resumeAttempt = checkpoint.attempt;
+          resumeSessionId = checkpoint.sessionId;
+          resumeFeedback = checkpoint.feedback;
+          log.log("fix", `resuming ${nodeId} from attempt ${resumeAttempt}`);
+        }
+
+        // Diagnose if needed - check if we already have diagnosis in evidence_json
         let diagnosis: Diagnosis;
-        if (existing?.status === "diagnosed" && existing.evidence_json) {
-          diagnosis = JSON.parse(existing.evidence_json) as Diagnosis;
+        const currentFlake = store.getFlake(nightId, nodeId);
+        
+        if (currentFlake?.status === "diagnosed" || currentFlake?.status === "fixing" || currentFlake?.status === "verifying") {
+          // Get diagnosis from evidence_json
+          if (currentFlake.evidence_json) {
+            try {
+              const evidence = JSON.parse(currentFlake.evidence_json);
+              diagnosis = evidence.diagnosis ?? evidence;
+            } catch {
+              // Re-diagnose if parse fails
+              diagnosis = await runDiagnosis();
+            }
+          } else {
+            diagnosis = await runDiagnosis();
+          }
         } else {
-          store.transitionFlake(nightId, nodeId, "confirmed", "diagnosing");
-          const roundDir = path.join(workDir);
-          // Find first round where this node failed
-          const rounds = store.completedRoundNumbers(nightId);
+          diagnosis = await runDiagnosis();
+        }
+
+        async function runDiagnosis(): Promise<Diagnosis> {
+          // Always get fresh status
+          const freshStatus = store.getFlake(nightId, nodeId)?.status ?? "confirmed";
+          store.transitionFlake(nightId, nodeId, freshStatus as any, "diagnosing");
+          
+          // Find first round where this node failed using parseReportLog
+          const failingRound = findFailingRound(workDir, nodeId);
           let failingRoundLog = "";
-          for (const roundNo of rounds) {
-            const logPath = path.join(roundDir, `round-${roundNo}.jsonl`);
+          if (failingRound !== null) {
+            const logPath = path.join(workDir, `round-${failingRound}.jsonl`);
             if (fs.existsSync(logPath)) {
-              const logContent = fs.readFileSync(logPath, "utf8");
-              if (logContent.includes(nodeId) && logContent.includes("failed")) {
-                failingRoundLog = logContent;
-                break;
-              }
+              failingRoundLog = fs.readFileSync(logPath, "utf8");
             }
           }
-          diagnosis = await (capturedDeps.diagnoseFlakeFn ?? diagnoseFlake)({
+          
+          const diag = await (capturedDeps.diagnoseFlakeFn ?? diagnoseFlake)({
             target,
             nodeId,
             failingRoundLog,
             workDir,
           });
+          
           store.transitionFlake(nightId, nodeId, "diagnosing", "diagnosed", {
-            cause: diagnosis.cause,
-            evidence_json: JSON.stringify(diagnosis),
+            cause: diag.cause,
+            evidence_json: JSON.stringify(diag),
           });
-          log.log("fix", `diagnosed ${nodeId}: ${diagnosis.cause}`);
+          log.log("fix", `diagnosed ${nodeId}: ${diag.cause}`);
+          return diag;
         }
 
         // Create worktree
@@ -186,22 +231,36 @@ export function createNightTools(deps: NightToolsDeps) {
         });
 
         // Try fixing - transition to fixing state once
-        let attempt = 0;
-        let lastSessionId: string | undefined;
-        let lastFeedback: string | undefined;
+        let attempt = resumeAttempt;
+        let lastSessionId: string | undefined = resumeSessionId;
+        let lastFeedback: string | undefined = resumeFeedback;
         let fixAccepted = false;
 
-        // Only transition on first entry (status should be 'diagnosed' or 'fixing' on retry from verify)
+        // Only transition on first entry (status should be 'diagnosed' or 'fixing'/'verifying' on retry)
         const currentStatus = store.getFlake(nightId, nodeId)?.status;
         if (currentStatus === "diagnosed") {
           store.transitionFlake(nightId, nodeId, "diagnosed", "fixing");
         }
 
+        const maxRateLimitRetries = 3;
+        let rateLimitRetries = 0;
+
         while (attempt < maxAttempts && !fixAccepted) {
           attempt++;
           log.log("fix", `attempt ${attempt}/${maxAttempts} for ${nodeId}`);
 
+          // Save checkpoint BEFORE attempt
+          store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
+
           // Ensure we're in 'fixing' state (may already be there from previous iteration)
+          const beforeStatus = store.getFlake(nightId, nodeId)?.status;
+          if (beforeStatus === "diagnosed") {
+            store.transitionFlake(nightId, nodeId, "diagnosed", "fixing");
+          } else if (beforeStatus === "verifying") {
+            store.transitionFlake(nightId, nodeId, "verifying", "fixing");
+          }
+          // If in 'fixing' state already, no transition needed
+
           const fixResult = await (capturedDeps.runFixerFn ?? runFixer)({
             worktreeDir: worktree.dir,
             pythonPath: target.python,
@@ -218,9 +277,17 @@ export function createNightTools(deps: NightToolsDeps) {
           });
 
           if (fixResult.status === "rate-limited") {
-            log.log("fix", `rate-limited on ${nodeId}`);
+            rateLimitRetries++;
+            if (rateLimitRetries <= maxRateLimitRetries) {
+              log.log("fix", `rate-limited on ${nodeId}, waiting 120s (retry ${rateLimitRetries}/${maxRateLimitRetries})`);
+              await wait(120000);
+              attempt--; // Don't count this as an attempt
+              continue;
+            }
+            log.log("fix", `rate-limited on ${nodeId}, max retries exceeded`);
             store.transitionFlake(nightId, nodeId, "fixing", "needs-human", {
               attempts: attempt,
+              evidence_json: JSON.stringify({ diagnosis, reason: "rate-limited after 3 retries" }),
             });
             results.push({ nodeId, status: "needs-human", attempts: attempt, reason: "rate-limited" });
             break;
@@ -228,16 +295,27 @@ export function createNightTools(deps: NightToolsDeps) {
 
           if (fixResult.status === "failed") {
             lastFeedback = `Fix attempt ${attempt} failed: ${fixResult.error}`;
+            lastSessionId = fixResult.sessionId;
+            // Save checkpoint AFTER attempt with feedback
+            store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
             continue;
           }
 
           // Verify
-          store.transitionFlake(nightId, nodeId, "fixing", "verifying");
+          const beforeVerifyStatus = store.getFlake(nightId, nodeId)?.status;
+          if (beforeVerifyStatus !== "verifying") {
+            store.transitionFlake(nightId, nodeId, "fixing", "verifying");
+          }
+
           const verifyResult = await (capturedDeps.verifyFixFn ?? verifyFix)({
+            repoDir: target.repoDir,
             worktreeDir: worktree.dir,
             pythonPath: target.python,
             nodeId,
             diagnosis,
+            baseCommit: worktree.baseCommit,
+            knownFlaky: knownFlaky.filter(id => id !== nodeId),
+            loadWorkers: target.loadWorkers,
             workDir,
           });
 
@@ -245,19 +323,46 @@ export function createNightTools(deps: NightToolsDeps) {
             fixAccepted = true;
             // Commit fix
             commitFix({ dir: worktree.dir, message: `fix: resolve flaky ${nodeId}` });
+            
+            // Generate patch file
+            const patchesDir = path.join(runsDir, nightId, "patches");
+            fs.mkdirSync(patchesDir, { recursive: true });
+            const patchPath = path.join(patchesDir, `${slug}.patch`);
+            try {
+              const { execFileSync } = await import("node:child_process");
+              const patchContent = execFileSync("git", ["-C", worktree.dir, "format-patch", "-1", "--stdout"], {
+                encoding: "utf-8",
+              });
+              fs.writeFileSync(patchPath, patchContent, "utf-8");
+            } catch {
+              // If patch generation fails, continue without it
+            }
+
+            const evidenceData = {
+              diagnosis,
+              verify: {
+                runs: verifyResult.runs,
+                failures: verifyResult.failures,
+                fullSuiteOk: verifyResult.fullSuiteOk,
+              },
+              attempts: attempt,
+              diffStat: verifyResult.diffStat,
+              branch: verifyResult.branch,
+            };
+
             store.transitionFlake(nightId, nodeId, "verifying", "accepted", {
               attempts: attempt,
-              evidence_json: JSON.stringify({
-                diagnosis,
-                verify: { runs: verifyResult.runs, failures: verifyResult.failures },
-              }),
+              evidence_json: JSON.stringify(evidenceData),
             });
             log.log("fix", `accepted fix for ${nodeId}`);
             results.push({ nodeId, status: "accepted", attempts: attempt });
           } else {
             lastFeedback = `Verification failed: ${verifyResult.reasons.join(", ")}`;
             lastSessionId = fixResult.sessionId;
-            // Transition back to fixing for retry (or keep in verifying for needs-human later)
+            // Save checkpoint AFTER attempt with feedback
+            store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
+            
+            // Transition back to fixing for retry
             if (attempt < maxAttempts) {
               store.transitionFlake(nightId, nodeId, "verifying", "fixing");
             }
@@ -265,22 +370,50 @@ export function createNightTools(deps: NightToolsDeps) {
         }
 
         if (!fixAccepted && attempt >= maxAttempts) {
-          // Get current status to transition correctly
-          const finalStatus = store.getFlake(nightId, nodeId)?.status;
-          if (finalStatus === "fixing" || finalStatus === "verifying") {
+          // Get current status to transition correctly - need to ensure we're in verifying or fixing state
+          try {
+            let finalStatus = store.getFlake(nightId, nodeId)?.status;
+            log.log("fix", `finalizing ${nodeId}: current status is ${finalStatus}, transitioning to needs-human`);
+            
+            // Make sure we're in a state that can transition to needs-human
             if (finalStatus === "fixing") {
-              store.transitionFlake(nightId, nodeId, "fixing", "verifying"); // need to go through verifying
+              store.transitionFlake(nightId, nodeId, "fixing", "verifying");
+              finalStatus = "verifying";
             }
-            store.transitionFlake(nightId, nodeId, "verifying", "needs-human", {
-              attempts: attempt,
-            });
+            
+            if (finalStatus === "verifying") {
+              store.transitionFlake(nightId, nodeId, "verifying", "needs-human", {
+                attempts: attempt,
+                evidence_json: JSON.stringify({
+                  diagnosis,
+                  reason: lastFeedback,
+                  attempts: attempt,
+                }),
+              });
+            } else {
+              // Unexpected state - log it but don't throw
+              log.log("fix", `unexpected status ${finalStatus} for ${nodeId}, forcing needs-human`);
+              // Force the transition anyway
+              store.upsertFlake(nightId, nodeId, "needs-human", {
+                attempts: attempt,
+                evidence_json: JSON.stringify({
+                  diagnosis,
+                  reason: lastFeedback,
+                  attempts: attempt,
+                }),
+              });
+            }
+            log.log("fix", `needs-human: ${nodeId}`);
+            results.push({ nodeId, status: "needs-human", attempts: attempt, reason: lastFeedback });
+          } catch (e) {
+            log.log("fix", `failed to finalize ${nodeId}: ${e}`);
+            // Still add to results so the workflow can continue
+            results.push({ nodeId, status: "needs-human", attempts: attempt, reason: lastFeedback });
           }
-          log.log("fix", `needs-human: ${nodeId}`);
-          results.push({ nodeId, status: "needs-human", attempts: attempt, reason: lastFeedback });
         }
 
-        // Save checkpoint for restart safety
-        store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId });
+        // Save final checkpoint for restart safety
+        store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
       }
 
       log.log("fix", `finished: ${results.filter(r => r.status === "accepted").length} accepted, ${results.filter(r => r.status === "needs-human").length} need human`);
@@ -312,7 +445,7 @@ export function createNightTools(deps: NightToolsDeps) {
           wilsonStr = `[${(low * 100).toFixed(1)}%, ${(high * 100).toFixed(1)}%]`;
         }
 
-        // Add fix information
+        // Add fix information from evidence_json
         let fixInfo = "-";
         if (f.status === "accepted" || f.status === "needs-human") {
           const evidence = f.evidence_json ? JSON.parse(f.evidence_json) : {};
@@ -320,7 +453,15 @@ export function createNightTools(deps: NightToolsDeps) {
           if (f.status === "accepted") {
             const verifyRuns = evidence.verify?.runs ?? 0;
             const verifyFailures = evidence.verify?.failures ?? 0;
-            fixInfo = `✅ ${attempts} attempts, ${verifyFailures}/${verifyRuns} verify failures`;
+            const fullSuiteOk = evidence.verify?.fullSuiteOk ?? true;
+            const diffStat = evidence.diffStat;
+            const branch = evidence.branch;
+            
+            let info = `✅ ${attempts} attempts, verification: ${verifyFailures}/${verifyRuns} failures`;
+            if (fullSuiteOk) info += ", full suite OK";
+            if (diffStat) info += `, ${diffStat.files} files (+${diffStat.added}/-${diffStat.removed})`;
+            if (branch) info += `, branch: ${branch}`;
+            fixInfo = info;
           } else {
             fixInfo = `❌ ${attempts} attempts, needs review`;
           }
@@ -387,6 +528,7 @@ export async function runNight({
   diagnoseFlakeFn,
   runFixerFn,
   verifyFixFn,
+  waitFn,
 }: {
   store: FlakeStore;
   log: NightLog;
@@ -403,8 +545,9 @@ export async function runNight({
   diagnoseFlakeFn?: typeof diagnoseFlake;
   runFixerFn?: typeof runFixer;
   verifyFixFn?: typeof verifyFix;
+  waitFn?: (ms: number) => Promise<void>;
 }) {
-  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config, diagnoseFlakeFn, runFixerFn, verifyFixFn });
+  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config, diagnoseFlakeFn, runFixerFn, verifyFixFn, waitFn });
   const tools = new ToolRegistry();
   tools.register(toolsDefs.prepare);
   tools.register(toolsDefs.scout);

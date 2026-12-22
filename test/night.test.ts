@@ -23,6 +23,23 @@ test("a night runs every step and writes the morning report", async () => {
   const store = openStore(path.join(dir, "state.db"));
   const runsDir = path.join(dir, "runs");
   const log = new NightLog({ runsDir, nightId: "n1", store });
+  
+  const diagnosis: Diagnosis = {
+    nodeId: "tests/test_x.py::test_flaky",
+    cause: "order-dependent",
+    polluters: [],
+    summary: "state leak",
+    reproCommand: "pytest test",
+    evidence: {
+      aloneRuns: 5,
+      aloneFailures: 0,
+      prefixRuns: 1,
+      prefixFailures: 1,
+      loadRuns: 0,
+      loadFailures: 0,
+    },
+  };
+  
   const result = await runNight({
     store,
     log,
@@ -37,6 +54,9 @@ test("a night runs every step and writes the morning report", async () => {
       store.upsertFlake("n1", "tests/test_x.py::test_flaky", "confirmed");
       return { roundsRun: 1, candidates: [] };
     },
+    diagnoseFlakeFn: async () => diagnosis,
+    runFixerFn: async () => ({ status: "completed" as const, resultPath: "/dev/null" }),
+    verifyFixFn: async () => ({ ok: true, runs: 10, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] }),
   });
 
   assert.equal(result.status, "succeeded");
@@ -69,10 +89,19 @@ test("fix accept flow", async () => {
   git("commit", "-qm", "init");
 
   const diagnosis: Diagnosis = {
+    nodeId: "test_module.py::test_flaky",
     cause: "order-dependent",
     polluters: ["test_module.py::test_polluter"],
     summary: "polluter sets shared state",
     reproCommand: "pytest test_module.py::test_polluter test_module.py::test_flaky",
+    evidence: {
+      aloneRuns: 5,
+      aloneFailures: 0,
+      prefixRuns: 1,
+      prefixFailures: 1,
+      loadRuns: 0,
+      loadFailures: 0,
+    },
   };
 
   let fixCalls = 0;
@@ -132,10 +161,19 @@ test("fix retry then accept flow", async () => {
   git("commit", "-qm", "init");
 
   const diagnosis: Diagnosis = {
-    cause: "timing",
+    nodeId: "test_retry.py::test_flaky",
+    cause: "nondeterministic-alone",
     polluters: [],
     summary: "race condition",
     reproCommand: "pytest test_retry.py::test_flaky",
+    evidence: {
+      aloneRuns: 5,
+      aloneFailures: 2,
+      prefixRuns: 0,
+      prefixFailures: 0,
+      loadRuns: 0,
+      loadFailures: 0,
+    },
   };
 
   let fixCalls = 0;
@@ -198,10 +236,19 @@ test("fix needs-human after max attempts", async () => {
   git("commit", "-qm", "init");
 
   const diagnosis: Diagnosis = {
-    cause: "nondeterministic",
+    nodeId: "test_human.py::test_flaky",
+    cause: "nondeterministic-alone",
     polluters: [],
     summary: "flaky assertion",
     reproCommand: "pytest test_human.py::test_flaky",
+    evidence: {
+      aloneRuns: 5,
+      aloneFailures: 3,
+      prefixRuns: 0,
+      prefixFailures: 0,
+      loadRuns: 0,
+      loadFailures: 0,
+    },
   };
 
   let fixCalls = 0;
@@ -257,10 +304,19 @@ test("restart skips finished flakes", async () => {
   git("commit", "-qm", "init");
 
   const diagnosis: Diagnosis = {
-    cause: "order",
+    nodeId: "test_already.py::test_done",
+    cause: "order-dependent",
     polluters: [],
     summary: "state",
     reproCommand: "pytest",
+    evidence: {
+      aloneRuns: 5,
+      aloneFailures: 0,
+      prefixRuns: 1,
+      prefixFailures: 1,
+      loadRuns: 0,
+      loadFailures: 0,
+    },
   };
 
   let fixCalls = 0;
