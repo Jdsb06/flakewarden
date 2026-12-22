@@ -51,3 +51,22 @@ quota. Consequences for the design:
 - The Fixer falls back across free providers (Copilot, Gemini, others the user
   adds) when Tirion reports a quota/rate-limit failure, and parks the flake
   as needs-human when all are exhausted, instead of stalling the night.
+
+## 2026-12-22 — Models move to Amazon Bedrock (GLM-5)
+Free quotas could not carry the project. The user added AWS credit. GLM-5
+through the Bedrock OpenAI-compatible endpoint serves Tirion and the review
+agent. This replaces the "zero budget" decision above.
+
+## 2026-12-22 — No model for diagnosis
+Order bisection is exact, costs nothing and finishes in seconds, so the
+Diagnostician is code. Omega runs the workflow and the review agent.
+
+## 2026-12-22 — A separate SonarQube project for fixes
+Fixes to the target repository are analysed in `Jdsb06_flakewarden-knack`, with a
+baseline of the unfixed code, so the gate judges only the change. The night
+refuses to upload target code into flakewarden's own project. Coverage is
+excluded there because no coverage data is uploaded.
+
+## 2026-12-22 — Fixes are never pushed or merged
+The target is someone else's repository. Accepted fixes stay on a local branch
+and as patch files for a person to review.

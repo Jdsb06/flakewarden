@@ -203,3 +203,73 @@ test("real integration: run night fix step with fake fixer", { skip: !pythonPath
     } catch {}
   }
 });
+
+test("real integration: a second victim of the same polluter needs no second Tirion call", async (t) => {
+  if (!pythonPath) return t.skip();
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-reuse-"));
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(path.join(repoDir, "tests"), { recursive: true });
+  const suite = (polluter: string) => `
+_state = []
+
+def test_polluter():
+    ${polluter}
+
+def test_victim_one():
+    assert _state == []
+
+def test_victim_two():
+    assert _state == []
+`;
+  writeFileSync(path.join(repoDir, "tests", "test_order.py"), suite("_state.append(1)"));
+  writeFileSync(path.join(repoDir, ".gitignore"), "__pycache__/\n");
+  gitRepo(repoDir);
+
+  const nightId = `reuse-${process.pid}`;
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId, store });
+  const victims = ["tests/test_order.py::test_victim_one", "tests/test_order.py::test_victim_two"];
+  let fixerCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: pythonPath, pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId,
+    hours: 0.001,
+    maxRounds: 1,
+    maxFixes: 2,
+    workDir: path.join(dir, "work"),
+    runsDir,
+    runScoutFn: async () => {
+      for (const id of victims) store.upsertFlake(nightId, id, "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async (input: { nodeId: string }) => ({
+      nodeId: input.nodeId,
+      cause: "order-dependent" as const,
+      polluters: ["tests/test_order.py::test_polluter"],
+      summary: "leaks state",
+      reproCommand: "pytest",
+      evidence: { aloneRuns: 1, aloneFailures: 0, prefixRuns: 1, prefixFailures: 1, loadRuns: 0, loadFailures: 0 },
+    }),
+    runFixerFn: async ({ worktreeDir }: { worktreeDir: string }) => {
+      fixerCalls++;
+      writeFileSync(path.join(worktreeDir, "tests", "test_order.py"), suite("_state.clear()"));
+      return { status: "completed" as const, resultPath: path.join(dir, "result.json") };
+    },
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(fixerCalls, 1);
+  const evidence = victims.map((id) => {
+    const flake = store.getFlake(nightId, id);
+    assert.equal(flake?.status, "accepted", `${id} is ${flake?.status}`);
+    return JSON.parse(flake?.evidence_json ?? "{}");
+  });
+  assert.equal(evidence.filter((e) => e.coveredBy).length, 1);
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});

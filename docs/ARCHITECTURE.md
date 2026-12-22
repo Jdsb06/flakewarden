@@ -1,52 +1,54 @@
 # Architecture
 
-Status: **design, not yet implemented.** Sections move to "implemented" only
-with a test or a real run behind them.
+## Flow
 
-## Goal
-Overnight, on a real repository: find flaky tests, diagnose the cause, have
-Tirion fix them, and accept a fix only with statistical evidence plus a passing
-SonarQube quality gate.
+`src/cli.ts` starts one night: an Omega workflow (`src/workflow/night.ts`) with
+tool steps for scout, triage, fix, soak and report. Omega emits a checkpoint
+after every step and `src/workflow/durable.ts` saves it in SQLite, because Omega
+does not persist checkpoints itself.
 
-## Agents
+| Part | Kind | Code |
+|---|---|---|
+| Scout | deterministic | `src/scout/` |
+| Diagnostician | deterministic (rerun and bisection) | `src/diagnose/` |
+| Fixer | Tirion, headless | `src/fix/` |
+| Verifier | deterministic gate | `src/verify/verify.ts`, `pytest.ts` |
+| SonarQube check | scanner and Web API | `src/verify/sonar.ts` |
+| Review agent | Omega agent with tools, veto only | `src/agents/reviewer.ts` |
+| Soak | deterministic | `src/verify/soak.ts` |
+| State and log | SQLite, one fsync'd line per event | `src/state/`, `src/log/` |
 
-| Agent | Kind | Input | Output |
-|---|---|---|---|
-| Scout | deterministic tool steps | repo @ commit, test command | per-test pass/fail history (SQLite); flaky candidates |
-| Diagnostician | Omega agent + tools | one flaky test + history | diagnosis JSON: cause class, evidence, repro command |
-| Fixer | Tirion headless, supervised by Omega `SubagentSupervisor` | diagnosis + repro, git worktree | diff on a branch; Tirion result JSON; Vortex findings |
-| Verifier | deterministic gate + Omega reviewer agent | branch + repro | accept/reject with evidence; SonarQube gate status |
-
-The Reporter is a final workflow step, not an agent: it renders the morning
-report from the run store.
+The Diagnostician was planned as a model agent. Bisection gives an exact answer
+for free, so no model is involved there.
 
 ## Flake detection
-- A test is **flaky** only if it both passed and failed on the same commit.
-- Perturbations: shuffled order (seeded), isolated run, CPU pressure.
-- Cause classes: order-dependent (find the minimal polluting prefix by delta
-  debugging over test order), timing/load-dependent, nondeterministic in
-  isolation.
+- A test is flaky only if it both passed and failed on the same commit.
+- Rounds vary the shuffle seed and, in some rounds, add CPU load.
+- Cause classes: order-dependent (bisect the tests run before the victim down to
+  the polluter), load-dependent, or nondeterministic on its own.
 
-## Verification gate (a fix is accepted only if all hold)
-1. The formerly flaky test passes N consecutive reruns under the perturbation
-   that exposed it (N = 300 gives a 95% upper bound below 1% failure rate,
-   by the rule of three).
-2. The full suite passes.
-3. Diff policy: no added retries, skips, xfail, sleeps or loosened timeouts
-   (static check + reviewer agent).
-4. SonarQube quality gate on the fix branch passes (Web API).
+## When a fix is accepted
+All of these, in this order, per attempt (two attempts at most):
 
-Only then is the fix merged into the `night-shift` integration branch and a PR
-opened. Otherwise the verifier's evidence goes back to Tirion (max 2 attempts),
-then the flake is reported for a human.
+1. **Diff guard:** no retries, reruns, sleeps, skips or xfail markers added.
+2. **300 reruns:** half in the order that reproduced the failure, half as the full
+   suite shuffled, every third of those under CPU load. One failure rejects. With
+   no failure the 95% upper bound on the failure rate is 3/300 = 1%.
+3. **Full suite:** every test that passes before the fix still passes after it.
+4. **SonarQube Cloud:** the analysis of the fix finishes and its gate passes.
+5. **Review agent:** reads the diff, rerun numbers and SonarQube report; it can
+   only reject.
+
+A rejection returns its reasons to Tirion for the second attempt. After that the
+flake is reported as needing a human. An error, timeout or missing result at any
+gate rejects.
+
+Accepted fixes are committed to the local branch `flakewarden/night-<id>` and
+saved as patches. Nothing is pushed or merged.
 
 ## Durability
-An Omega workflow checkpoints after every step; checkpoints are written
-atomically to disk by our code (Omega does not persist them itself). External
-effects (branches, PRs) carry idempotency keys so a resumed step does not
-duplicate them. This is what the pull-the-plug test exercises.
-
-## Open questions (day-1 spikes)
-- Do Vortex findings appear in `tirion --format result-json` output?
-- Does GitHub Copilot sign-in work for headless `tirion --prompt`?
-- Does Omega's `SubagentSupervisor` drive Tirion as it drives Codex?
+- Finished workflow steps are skipped on restart.
+- Inside the fix step, each flake's state and attempt are saved, so finished
+  flakes are not redone.
+- Work that was in flight at the kill is repeated (at-least-once).
+- Restart with the same `--night-id`.

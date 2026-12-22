@@ -297,7 +297,7 @@ export function openStore(dbPath: string): FlakeStore {
       confirmed: ["diagnosing", "needs-human"],
       diagnosing: ["diagnosed", "needs-human"],
       diagnosed: ["fixing", "needs-human"],
-      fixing: ["verifying", "needs-human"],
+      fixing: ["verifying", "accepted", "needs-human"],
       verifying: ["fixing", "accepted", "needs-human"],
       accepted: [],
       "needs-human": [],

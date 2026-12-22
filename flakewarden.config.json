@@ -24,6 +24,7 @@
     "knack": {
       "repoDir": "work/knack",
       "python": "work/knack/.venv/bin/python",
+      "loadWorkers": 2,
       "sonarProjectKey": "Jdsb06_flakewarden-knack"
     }
   },

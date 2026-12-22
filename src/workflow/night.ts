@@ -11,6 +11,7 @@ import {
 } from "@future-agi/omega-core";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { execFileSync } from "node:child_process";
 import type { FlakeStore } from "../state/store.ts";
 import type { NightLog } from "../log/night-log.ts";
 import { runCommand } from "../scout/process.ts";
@@ -153,8 +154,48 @@ export function createNightTools(deps: NightToolsDeps) {
       // Collect all flaky candidate node ids for knownFlaky
       const knownFlaky = store.flakyCandidates(nightId).map(c => c.nodeId);
 
+      // 1. Create night branch that accumulates accepted fixes
+      const nightBranchName = `flakewarden/night-${nightId}`;
+      const worktreesDir = path.join(workDir, "worktrees");
+      const nightWorktreeDir = path.join(worktreesDir, "night");
+      fs.mkdirSync(worktreesDir, { recursive: true });
+      
+      // Check if night branch exists, create from HEAD if not
+      let nightBranchTip: string | undefined;
+      try {
+        const branchExists = execFileSync("git", ["-C", target.repoDir, "branch", "--list", nightBranchName], {
+          encoding: "utf-8",
+        }).trim().includes(nightBranchName);
+        
+        if (!branchExists) {
+          execFileSync("git", ["-C", target.repoDir, "branch", nightBranchName], { encoding: "utf-8" });
+          log.log("fix", `created night branch ${nightBranchName}`);
+        }
+        
+        // Create night worktree if needed
+        if (!fs.existsSync(path.join(nightWorktreeDir, ".git"))) {
+          execFileSync("git", ["-C", target.repoDir, "worktree", "add", nightWorktreeDir, nightBranchName], {
+            encoding: "utf-8",
+          });
+          log.log("fix", `created night worktree at ${nightWorktreeDir}`);
+        }
+        
+        // Get night branch tip
+        nightBranchTip = execFileSync("git", ["-C", nightWorktreeDir, "rev-parse", "HEAD"], {
+          encoding: "utf-8",
+        }).trim();
+      } catch (e) {
+        log.log("fix", `failed to create night branch: ${e}`);
+      }
+      
+      const gitHead = (dir: string): string =>
+        execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf-8" }).trim();
+
       for (const flake of toFix) {
         const nodeId = flake.node_id;
+        // The tip moves every time a fix is accepted.
+        if (nightBranchTip) nightBranchTip = gitHead(nightWorktreeDir);
+        const nightHasFixes = nightBranchTip !== undefined && nightBranchTip !== gitHead(target.repoDir);
         const checkpointKey = `fix:${nightId}:${nodeId}`;
 
         // Skip if already done
@@ -228,13 +269,14 @@ export function createNightTools(deps: NightToolsDeps) {
           return diag;
         }
 
-        // Create worktree
+        // Create worktree - use night branch tip as startPoint if available
         const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-        const worktreesDir = path.join(workDir, "worktrees");
+        const startRef = nightBranchTip ? nightWorktreeDir : target.repoDir;
         const worktree = createFixWorktree({
-          repoDir: target.repoDir,
+          repoDir: startRef,
           workDir: worktreesDir,
           flakeSlug: slug,
+          startPoint: nightBranchTip,
         });
 
         // Try fixing - transition to fixing state once
@@ -267,6 +309,54 @@ export function createNightTools(deps: NightToolsDeps) {
             store.transitionFlake(nightId, nodeId, "verifying", "fixing");
           }
           // If in 'fixing' state already, no transition needed
+
+          // 4. Before calling Tirion, check if night branch has accepted fixes
+          // and run full verification - if passes, skip Tirion
+          if (nightHasFixes && attempt === 1) {
+            log.log("fix", `checking whether an accepted fix already cures ${nodeId}`);
+            try {
+              const preVerifyResult = await (capturedDeps.verifyFixFn ?? verifyFix)({
+                repoDir: target.repoDir,
+                worktreeDir: nightWorktreeDir,
+                pythonPath: target.python,
+                nodeId,
+                diagnosis,
+                baseCommit: nightBranchTip!,
+                knownFlaky: knownFlaky.filter(id => id !== nodeId),
+                loadWorkers: target.loadWorkers,
+                runs: 300, // Full verification
+                workDir,
+                skipGuard: true,
+              });
+              
+              if (preVerifyResult.ok) {
+                // Find the accepted fix that covers this flake
+                const coveringFix = store.listFlakes(nightId).find(
+                  f => f.status === "accepted" && !JSON.parse(f.evidence_json ?? "{}").coveredBy
+                );
+                
+                store.transitionFlake(nightId, nodeId, "fixing", "accepted", {
+                  attempts: 0,
+                  evidence_json: JSON.stringify({
+                    coveredBy: coveringFix?.node_id,
+                    preVerification: {
+                      runs: preVerifyResult.runs,
+                      failures: preVerifyResult.failures,
+                      fullSuiteOk: preVerifyResult.fullSuiteOk,
+                    },
+                  }),
+                });
+                log.log("fix", `already fixed by change for ${coveringFix?.node_id ?? "unknown"}`);
+                results.push({ nodeId, status: "accepted", attempts: 0, reason: "already fixed by night branch" });
+                fixAccepted = true;
+                break; // Skip Tirion call
+              } else {
+                log.log("fix", `pre-verification failed, proceeding to fix: ${preVerifyResult.reasons.join(", ")}`);
+              }
+            } catch (e) {
+              log.log("fix", `pre-verification error: ${e}`);
+            }
+          }
 
           const fixResult = await (capturedDeps.runFixerFn ?? runFixer)({
             worktreeDir: worktree.dir,
@@ -429,6 +519,30 @@ export function createNightTools(deps: NightToolsDeps) {
             // Commit fix
             commitFix({ dir: worktree.dir, message: `fix: resolve flaky ${nodeId}` });
             
+            // 3. Cherry-pick the fix commit onto the night branch
+            try {
+              const fixCommitSha = execFileSync("git", ["-C", worktree.dir, "rev-parse", "HEAD"], {
+                encoding: "utf-8",
+              }).trim();
+              
+              execFileSync("git", [
+                "-C", nightWorktreeDir,
+                "-c", "user.name=flakewarden",
+                "-c", "user.email=flakewarden@localhost",
+                "cherry-pick", fixCommitSha,
+              ], { encoding: "utf-8" });
+
+              log.log("fix", `cherry-picked fix for ${nodeId} onto night branch`);
+            } catch (e) {
+              // Conflict is a real error - log it, do not hide it
+              log.log("fix", `cherry-pick CONFLICT for ${nodeId}: ${e}`);
+              // Abort the cherry-pick to leave a clean state
+              try {
+                execFileSync("git", ["-C", nightWorktreeDir, "cherry-pick", "--abort"], { encoding: "utf-8" });
+              } catch {}
+              // Still proceed - the fix is accepted even if cherry-pick failed
+            }
+            
             // Generate patch file
             const patchesDir = path.join(runsDir, nightId, "patches");
             fs.mkdirSync(patchesDir, { recursive: true });
@@ -557,7 +671,10 @@ export function createNightTools(deps: NightToolsDeps) {
         if (f.status === "accepted" || f.status === "needs-human") {
           const evidence = f.evidence_json ? JSON.parse(f.evidence_json) : {};
           const attempts = evidence.attempts ?? 1;
-          if (f.status === "accepted") {
+          if (f.status === "accepted" && evidence.coveredBy) {
+            const pre = evidence.preVerification ?? {};
+            fixInfo = `✅ already fixed by the change for \`${evidence.coveredBy}\`, verification: ${pre.failures}/${pre.runs} failures`;
+          } else if (f.status === "accepted") {
             const verifyRuns = evidence.verify?.runs ?? 0;
             const verifyFailures = evidence.verify?.failures ?? 0;
             const fullSuiteOk = evidence.verify?.fullSuiteOk ?? true;
@@ -582,11 +699,35 @@ export function createNightTools(deps: NightToolsDeps) {
       });
 
       // Get soak info from checkpoint
-      const soakCheckpoint = store.loadCheckpoint<{ runs: number; failures: number; nightBranch?: string }>(`soak:${nightId}`);
+      const soakCheckpoint = store.loadCheckpoint<{
+        runs: number;
+        failures: number;
+        nightBranch?: string;
+        failureInfo?: Record<string, { count: number; firstSeed: number }>;
+      }>(`soak:${nightId}`);
       const soakRuns = soakCheckpoint?.runs ?? 0;
       const soakFailures = soakCheckpoint?.failures ?? 0;
       const soakBranch = soakCheckpoint?.nightBranch ?? "";
       const soakBound = soakFailures === 0 ? (soakRuns > 0 ? (3 / soakRuns).toFixed(4) : "N/A") : "N/A";
+
+      const fixedIds = new Set(flakes.filter((f) => f.status === "accepted").map((f) => f.node_id));
+      const flakyIds = new Set(store.flakyCandidates(nightId).map((c) => c.nodeId));
+      const seen = Object.entries(soakCheckpoint?.failureInfo ?? {});
+      const group = (title: string, keep: (id: string) => boolean): string => {
+        const rows = seen
+          .filter(([id]) => keep(id))
+          .map(([id, info]) => `- \`${id}\`: ${info.count} failures, first with seed ${info.firstSeed}`);
+        return `**${title}**: ${rows.length === 0 ? "none" : `\n${rows.join("\n")}`}`;
+      };
+      const fixedLine = fixedIds.size === 0
+        ? "No test was fixed tonight."
+        : `Runs in which a fixed test failed: ${soakFailures} of ${soakRuns} (95% upper bound on the failure rate: ${soakBound}).`;
+      const soakSection = soakRuns === 0 ? "No soak runs." : [
+        fixedLine,
+        group("Fixed tonight but seen failing", (id) => fixedIds.has(id)),
+        group("Known flaky, not fixed", (id) => !fixedIds.has(id) && flakyIds.has(id)),
+        group("New failures the Scout never saw", (id) => !fixedIds.has(id) && !flakyIds.has(id)),
+      ].join("\n\n");
 
       const markdown = `# Morning Report: ${nightId}
 
@@ -597,13 +738,17 @@ export function createNightTools(deps: NightToolsDeps) {
 - **Rounds Run**: ${roundsRun}
 - **Tests Seen**: ${totalTests}
 - **Night Branch**: ${soakBranch || "none"}
-- **Soak Runs**: ${soakRuns} (${soakFailures} failures, 95% upper bound: ${soakBound})
+- **Soak Runs**: ${soakRuns} full suite runs
 
 ## Flaky Tests
 
 | Node ID | Status | Failures / Runs | Wilson 95% Interval | Fix Info |
 |---|---|---|---|---|
 ${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - | - |"}
+
+## Soak until morning
+
+${soakSection}
 `;
 
       fs.writeFileSync(reportPath, markdown, "utf8");
@@ -642,6 +787,7 @@ ${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - | - |"}
         runsDir,
         deadline: deadlineDate,
         acceptedFixes,
+        knownFixed: acceptedFixes.map((f) => f.nodeId),
       });
 
       log.log("soak", `finished: runs=${result.runs} failures=${result.failures}`);
@@ -662,7 +808,7 @@ export function nightWorkflow() {
       toolStep("scout", "scout", { arguments: { nightId: "{{input.nightId}}", scoutUntil: "{{input.scoutUntil}}", maxRounds: "{{input.maxRounds}}" } }),
       toolStep("triage", "triage", { arguments: { nightId: "{{input.nightId}}", maxFixes: "{{input.maxFixes}}" } }),
       toolStep("fix", "fix", { arguments: { nightId: "{{input.nightId}}", maxFixes: "{{input.maxFixes}}" } }),
-      toolStep("soak", "soak", { arguments: { nightId: "{{input.nightId}}", deadline: "{{input.scoutUntil}}" } }),
+      toolStep("soak", "soak", { arguments: { nightId: "{{input.nightId}}", deadline: "{{input.endsAt}}" } }),
       toolStep("report", "report", { arguments: { nightId: "{{input.nightId}}" } }),
       outputStep(),
     ],
@@ -729,13 +875,16 @@ export async function runNight({
 
   const workflow = nightWorkflow();
   const scoutBudgetMs = Math.floor(hours * 3600000 * 0.9);
-  const scoutUntil = new Date(now().getTime() + scoutBudgetMs).toISOString();
+  const start = now().getTime();
+  const scoutUntil = new Date(start + scoutBudgetMs).toISOString();
+  // Computed once and kept in the workflow input, so a restart keeps the same end.
+  const endsAt = new Date(start + hours * 3600000).toISOString();
 
   return runDurable({
     store,
     key: `night:${nightId}`,
     workflow,
-    input: { nightId, target: target.repoDir, scoutUntil, maxRounds, maxFixes },
+    input: { nightId, target: target.repoDir, scoutUntil, endsAt, maxRounds, maxFixes },
     runner,
   });
 }

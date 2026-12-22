@@ -1,15 +1,36 @@
 # Testing and verification
 
-No tests exist yet. This file records only results that were actually run.
+Only results that were actually run are recorded here.
 
-## Planned
-- Unit: flake statistics, order-bisection, diff policy checker, checkpoint store.
-- Integration: Scout against a fixture repo with known flaky tests; Tirion
-  supervisor with a stubbed CLI; SonarQube gate client against the real API.
-- End-to-end: one real flake from detection to merged fix on the target fork.
-- Failure/recovery: kill -9 at each workflow step and resume (pull-the-plug);
-  Tirion timeout; Tirion produces a cheating fix (must be rejected); Sonar gate
-  fails (must not merge); model API errors and rate limits.
+## Run the tests
 
-## Results
-_None yet._
+```bash
+npm test
+```
+
+Some tests need a Python with pytest, pytest-randomly and pytest-reportlog, and
+are skipped without it:
+
+```bash
+FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
+```
+
+## What the tests cover
+- Flake statistics, report-log parsing, state transitions, night log.
+- Order bisection against a fixture repository with a known polluter.
+- Diff guard, fix worktrees, the Tirion launcher (with a fake Tirion).
+- Verifier: fails closed on errors, timeouts and missing results.
+- Night workflow with fakes, and once with a real git repo and real pytest.
+- **Pull the plug:** `test/durable.test.ts` sends a real SIGKILL to a child
+  process and checks that the finished step is not redone.
+
+## Real runs
+| Run | What it showed |
+|---|---|
+| `runs/trials/knack-check` | 6 flaky tests found on knack in 9 rounds |
+| `runs/trials/trial-1` | fix step used a relative log path; Tirion never started |
+| `runs/trials/trial-2` | Node read the API key differently from the shell |
+| `runs/trials/trial-3` | fix branch names collided across nights |
+| `runs/trials/trial-4` | first accepted fix: 0/300 failures, full suite passing |
+
+Each failed trial led to a fix and, where possible, a test.

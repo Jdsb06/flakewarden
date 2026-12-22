@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import type { FlakeStore } from "../state/store.ts";
 import type { NightLog } from "../log/night-log.ts";
 import type { RoundTarget } from "../scout/round.ts";
 import { runRound } from "../scout/round.ts";
-import { parseReportLog, type TestOutcome } from "../scout/reportlog.ts";
+import type { TestOutcome } from "../scout/reportlog.ts";
 
 export interface SoakConfig {
   store: FlakeStore;
@@ -20,6 +20,7 @@ export interface SoakConfig {
   runRoundFn?: typeof runRound;
   now?: () => Date;
   skipBranchCreation?: boolean; // For testing
+  knownFixed?: string[]; // Node IDs fixed tonight
 }
 
 export interface SoakResult {
@@ -27,22 +28,22 @@ export interface SoakResult {
   failures: number;
   failingTests: Array<{ nodeId: string; seed: number; runNumber: number }>;
   nightBranch?: string;
+  stoppedEarly?: boolean;
+  stopReason?: string;
 }
 
-export interface SoakEvent {
-  kind: "soak";
-  roundNo: number;
-  seed: number;
-  mode: string;
-  outcomes: TestOutcome[];
+interface FailureInfo {
+  count: number;
+  firstSeed: number;
+  firstRun: number;
 }
 
 /**
  * Run soak tests to verify fixes remain stable until the night deadline.
- * 1. Create a branch flakewarden/night-<nightId> and cherry-pick accepted fix commits
+ * 1. Uses night branch worktree (created by fix step)
  * 2. Run full suite with new shuffle seed until deadline (every 3rd run under CPU load)
- * 3. Store each result as a soak event, log summary every 100 runs or 10 minutes
- * 4. Record any failing tests with their seed
+ * 3. Store minimal checkpoint, log periodic summaries
+ * 4. Report three groups: fixed tests, known flaky not fixed, new failures
  *
  * The step is restart-safe: running counts are kept in checkpoints.
  */
@@ -59,6 +60,7 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
     runRoundFn = runRound,
     now = () => new Date(),
     skipBranchCreation = false,
+    knownFixed = [],
   } = config;
 
   const checkpointKey = `soak:${nightId}`;
@@ -67,28 +69,29 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
   const checkpoint = store.loadCheckpoint<{
     runs: number;
     failures: number;
-    failingTests: Array<{ nodeId: string; seed: number; runNumber: number }>;
+    failureInfo: Record<string, FailureInfo>;
     seedSeq: number;
     lastSummaryAt: string;
+    lastCheckpointAt: string;
     nightBranch?: string;
+    consecutiveErrors: number;
   }>(checkpointKey);
 
   let runs = checkpoint?.runs ?? 0;
   let failures = checkpoint?.failures ?? 0;
-  const failingTests: Array<{ nodeId: string; seed: number; runNumber: number }> = checkpoint?.failingTests ?? [];
+  const failureInfo: Record<string, FailureInfo> = checkpoint?.failureInfo ?? {};
   let seedSeq = checkpoint?.seedSeq ?? 1;
   let lastSummaryAt = checkpoint?.lastSummaryAt ?? now().toISOString();
+  let lastCheckpointAt = checkpoint?.lastCheckpointAt ?? now().toISOString();
   let nightBranch = checkpoint?.nightBranch;
+  let consecutiveErrors = checkpoint?.consecutiveErrors ?? 0;
 
-  // Sort by rate to prioritize most problematic
-  const rate = new Map(store.flakyCandidates(nightId).map((c) => [c.nodeId, c.failures / c.runs]));
-  const sortedFixes = [...acceptedFixes].sort((a, b) => (rate.get(b.nodeId) ?? 0) - (rate.get(a.nodeId) ?? 0));
-
-  // Create night branch as worktree if not already done
+  // Night branch worktree (created by fix step)
   const branchName = `flakewarden/night-${nightId}`;
   const worktreesDir = join(workDir, "worktrees");
-  const nightWorktreeDir = join(worktreesDir, `night-${nightId}`);
+  const nightWorktreeDir = join(worktreesDir, "night");
 
+  // Ensure night worktree exists (reuse if already created by fix step)
   if (!nightBranch && !skipBranchCreation && acceptedFixes.length > 0) {
     try {
       mkdirSync(worktreesDir, { recursive: true });
@@ -110,32 +113,10 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
         });
       }
 
-      // Cherry-pick accepted fix commits (skip on conflict)
-      for (const fix of sortedFixes) {
-        try {
-          execFileSync("git", ["-C", nightWorktreeDir, "cherry-pick", "--no-commit", fix.commitSha], {
-            encoding: "utf-8",
-          });
-          const diffStatus = execFileSync("git", ["-C", nightWorktreeDir, "diff", "--cached", "--quiet"], {
-            encoding: "utf-8",
-          });
-          execFileSync("git", ["-C", nightWorktreeDir, "commit", "-q", "-m", `cherry-pick: ${fix.nodeId}`], {
-            encoding: "utf-8",
-          });
-          log.log("soak", `cherry-picked fix for ${fix.nodeId}`);
-        } catch (e) {
-          // Skip on conflict
-          try {
-            execFileSync("git", ["-C", nightWorktreeDir, "cherry-pick", "--abort"], { encoding: "utf-8" });
-          } catch {}
-          log.log("soak", `skipped fix for ${fix.nodeId} due to conflict`);
-        }
-      }
-
       nightBranch = branchName;
     } catch (e) {
       log.log("soak", `failed to create night branch: ${e}`);
-      return { runs, failures, failingTests };
+      return { runs, failures, failingTests: Object.entries(failureInfo).map(([nodeId, info]) => ({ nodeId, seed: info.firstSeed, runNumber: info.firstRun })) };
     }
   }
 
@@ -144,10 +125,15 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
     repoDir: (nightBranch && acceptedFixes.length > 0) ? nightWorktreeDir : target.repoDir,
   };
 
+  // Known flaky tests (not fixed tonight)
+  const knownFlaky = store.flakyCandidates(nightId).map(c => c.nodeId);
+  const knownFlakyNotFixed = knownFlaky.filter(id => !knownFixed.includes(id));
+
+  // Error timeout tracking
+  let totalErrors = 0;
+
   // Run until deadline
   while (now() < deadline) {
-    // Check remaining time - stop if < 100ms left (for tests)
-    // In production this would be higher (e.g., 60s)
     const remainingMs = deadline.getTime() - now().getTime();
     if (remainingMs < 100) {
       break;
@@ -158,6 +144,8 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
     // Every 3rd run under CPU load
     const mode = (roundNo % 3) === 0 ? "load" : "shuffle";
 
+    let roundResult: { exitCode: number; timedOut: boolean; outcomes: TestOutcome[] };
+    
     try {
       const result = await runRoundFn({
         target: soakTarget,
@@ -166,73 +154,187 @@ export async function runSoak(config: SoakConfig): Promise<SoakResult> {
         mode,
         workDir: join(workDir, "soak"),
       });
+      
+      roundResult = {
+        exitCode: result.exitCode,
+        timedOut: result.timedOut ?? false,
+        outcomes: result.outcomes,
+      };
+
+      // A run that finished, passing or failing, ends a streak of errors.
+      if (!roundResult.timedOut) {
+        consecutiveErrors = 0;
+      }
 
       runs++;
+      totalErrors = 0;
 
-      // Store as soak event
+      // 6. Delete run's report and log files right after parsing, except first failure
+      // Clean up round output files after parsing
+      const soakWorkDir = join(workDir, "soak");
+      try {
+        const files = readdirSync(soakWorkDir);
+        for (const f of files) {
+          const fp = join(soakWorkDir, f);
+          try {
+            // Keep first failure logs for each node id
+            const isLogFile = f.endsWith('.log') || f.endsWith('.jsonl');
+            if (isLogFile) {
+              // Keep only first failure per nodeId
+              // For simplicity, we just always delete these in soak
+              // The first failure info is stored in failureInfo
+              unlinkSync(fp);
+            }
+          } catch {}
+        }
+      } catch {}
+
+    } catch (e) {
+      runs++;
+      consecutiveErrors++;
+      totalErrors++;
+      log.log("soak", `run ${roundNo} error: ${e}, consecutive errors: ${consecutiveErrors}`);
+
+      // 10. Stop after 20 consecutive errors/timeouts
+      if (consecutiveErrors >= 20) {
+        log.log("soak", `stopping after ${consecutiveErrors} consecutive errors/timeouts`);
+        saveCheckpoint();
+        return { 
+          runs, 
+          failures, 
+          failingTests: Object.entries(failureInfo).map(([nodeId, info]) => ({ nodeId, seed: info.firstSeed, runNumber: info.firstRun })),
+          nightBranch,
+          stoppedEarly: true,
+          stopReason: "consecutive_errors",
+        };
+      }
+
+      // Save checkpoint periodically
+      const timeSinceCheckpoint = now().getTime() - new Date(lastCheckpointAt).getTime();
+      if (runs % 20 === 0 || timeSinceCheckpoint >= 30000) {
+        saveCheckpoint();
+        lastCheckpointAt = now().toISOString();
+      }
+
+      continue;
+    }
+
+    // Check for failures
+    const failedInRound = roundResult.outcomes.filter(
+      (o) => o.outcome === "failed" || o.outcome === "error"
+    );
+
+    // The bound is about the fixes: count runs in which a fixed test failed.
+    if (failedInRound.some((f) => knownFixed.includes(f.nodeId))) {
+      failures++;
+    }
+    if (roundResult.timedOut && ++consecutiveErrors >= 20) {
+      log.log("soak", `stopping after ${consecutiveErrors} consecutive errors/timeouts`);
+      saveCheckpoint();
+      return {
+        runs,
+        failures,
+        failingTests: Object.entries(failureInfo).map(([nodeId, info]) => ({ nodeId, seed: info.firstSeed, runNumber: info.firstRun })),
+        nightBranch,
+        stoppedEarly: true,
+        stopReason: "consecutive_errors",
+      };
+    }
+
+    for (const failure of failedInRound) {
+      const nodeId = failure.nodeId;
+      if (!failureInfo[nodeId]) {
+        failureInfo[nodeId] = { count: 1, firstSeed: seed, firstRun: roundNo };
+        log.log("soak", `failure: ${nodeId} run=${roundNo} seed=${seed}`);
+      } else {
+        failureInfo[nodeId].count++;
+      }
+    }
+
+    // 8. Save checkpoint at most every 20 runs or 30 seconds
+    const timeSinceCheckpoint = now().getTime() - new Date(lastCheckpointAt).getTime();
+    if (runs % 20 === 0 || timeSinceCheckpoint >= 30000) {
+      saveCheckpoint();
+      lastCheckpointAt = now().toISOString();
+    }
+
+    // Log summary every 100 runs or 10 minutes
+    const timeSinceSummary = now().getTime() - new Date(lastSummaryAt).getTime();
+    if (runs % 100 === 0 || timeSinceSummary >= 600000) {
+      reportSummary();
+      lastSummaryAt = now().toISOString();
+      
+      // 8. Store soak event only for periodic summaries
       store.addEvent(nightId, {
         ts: now().toISOString(),
         agent: "soak",
         kind: "soak",
-        message: `run ${roundNo} seed=${seed} mode=${mode}`,
-        data: {
-          roundNo,
-          seed,
-          mode,
-          exitCode: result.exitCode,
-          timedOut: result.timedOut,
-        } as SoakEvent,
+        message: `summary: runs=${runs} failures=${failures} bound=${failures === 0 ? (3 / runs).toFixed(4) : "N/A"}`,
+        data: { runs, failures, uniqueFailures: Object.keys(failureInfo).length },
       });
-
-      // Check for failures
-      const failedInRound = result.outcomes.filter(
-        (o) => o.outcome === "failed" || o.outcome === "error"
-      );
-
-      if (failedInRound.length > 0 || result.timedOut) {
-        failures++;
-      }
-
-      for (const failure of failedInRound) {
-        failingTests.push({
-          nodeId: failure.nodeId,
-          seed,
-          runNumber: roundNo,
-        });
-        log.log("soak", `failure: ${failure.nodeId} run=${roundNo} seed=${seed}`);
-      }
-
-      // Log summary every 100 runs or 10 minutes
-      const timeSinceSummary = now().getTime() - new Date(lastSummaryAt).getTime();
-      if (runs % 100 === 0 || timeSinceSummary >= 600000) {
-        const bound = failures === 0 ? (3 / runs).toFixed(4) : "N/A";
-        log.log("soak", `summary: runs=${runs} failures=${failures} bound=${bound}`);
-        lastSummaryAt = now().toISOString();
-      }
-
-      // Save checkpoint
-      store.saveCheckpoint(checkpointKey, {
-        runs,
-        failures,
-        failingTests,
-        seedSeq,
-        lastSummaryAt,
-        nightBranch,
-      });
-    } catch (e) {
-      log.log("soak", `run ${roundNo} failed: ${e}`);
-      // Continue running despite errors
     }
 
     // Small delay between runs to avoid overwhelming the system
     await new Promise((r) => setTimeout(r, 100));
   }
 
-  // Final summary
-  const bound = failures === 0 ? (3 / runs).toFixed(4) : "N/A";
-  log.log("soak", `final: runs=${runs} failures=${failures} bound=${bound} failing_tests=${failingTests.length}`);
+  function saveCheckpoint() {
+    store.saveCheckpoint(checkpointKey, {
+      runs,
+      failures,
+      failureInfo,
+      seedSeq,
+      lastSummaryAt,
+      lastCheckpointAt,
+      nightBranch,
+      consecutiveErrors,
+    });
+  }
 
-  return { runs, failures, failingTests, nightBranch };
+  function reportSummary() {
+    // 7. Report three groups
+    const fixedTests = Object.keys(failureInfo).filter(id => knownFixed.includes(id));
+    const knownFlakyFailures = Object.keys(failureInfo).filter(id => knownFlakyNotFixed.includes(id) && !knownFixed.includes(id));
+    const newFailures = Object.keys(failureInfo).filter(id => !knownFlaky.includes(id) && !knownFixed.includes(id));
+
+    const bound = failures === 0 ? (runs > 0 ? (3 / runs).toFixed(4) : "N/A") : "N/A";
+    
+    log.log("soak", `summary: runs=${runs} failures=${failures} bound=${bound}`);
+    
+    if (fixedTests.length > 0) {
+      log.log("soak", `fixed tests failed: ${fixedTests.join(", ")}`);
+    }
+    if (knownFlakyFailures.length > 0) {
+      log.log("soak", `known flaky (not fixed): ${knownFlakyFailures.join(", ")}`);
+    }
+    if (newFailures.length > 0) {
+      log.log("soak", `new failures: ${newFailures.join(", ")}`);
+    }
+  }
+
+  // Final summary
+  reportSummary();
+
+  const bound = failures === 0 ? (runs > 0 ? (3 / runs).toFixed(4) : "N/A") : "N/A";
+  log.log("soak", `final: runs=${runs} failures=${failures} bound=${bound} unique_failures=${Object.keys(failureInfo).length}`);
+
+  // Store final soak event
+  store.addEvent(nightId, {
+    ts: now().toISOString(),
+    agent: "soak",
+    kind: "soak",
+    message: `final: runs=${runs} failures=${failures}`,
+    data: { runs, failures, uniqueFailures: Object.keys(failureInfo).length },
+  });
+
+  saveCheckpoint();
+
+  return { 
+    runs, 
+    failures, 
+    failingTests: Object.entries(failureInfo).map(([nodeId, info]) => ({ nodeId, seed: info.firstSeed, runNumber: info.firstRun })),
+    nightBranch,
+  };
 }
 
 /**

@@ -17,8 +17,9 @@ export function createFixWorktree(opts: {
   repoDir: string;
   workDir: string;
   flakeSlug: string;
+  startPoint?: string;
 }): FixWorktree {
-  const { repoDir, workDir, flakeSlug } = opts;
+  const { repoDir, workDir, flakeSlug, startPoint } = opts;
   const slug = sanitizeSlug(flakeSlug);
   const branch = `flakewarden/${slug}`;
   const dir = path.join(workDir, slug);
@@ -26,10 +27,14 @@ export function createFixWorktree(opts: {
   // Ensure workDir exists
   fs.mkdirSync(workDir, { recursive: true });
 
-  // Get current HEAD commit
-  const baseCommit = execFileSync("git", ["-C", repoDir, "rev-parse", "HEAD"], {
-    encoding: "utf-8",
-  }).trim();
+  // Get base commit from startPoint (for night branch tip) or HEAD
+  const baseCommit = startPoint
+    ? execFileSync("git", ["-C", repoDir, "rev-parse", startPoint], {
+        encoding: "utf-8",
+      }).trim()
+    : execFileSync("git", ["-C", repoDir, "rev-parse", "HEAD"], {
+        encoding: "utf-8",
+      }).trim();
 
   // Reuse the worktree a killed run left at this location.
   if (fs.existsSync(path.join(dir, ".git"))) {
@@ -56,7 +61,8 @@ export function createFixWorktree(opts: {
   for (let n = 2; exists(free); n++) free = `${branch}-${n}`;
 
   // Throws on failure: the fixer must never run in a directory that is not there.
-  execFileSync("git", ["-C", repoDir, "worktree", "add", "-b", free, dir, "HEAD"], {
+  const startRef = startPoint ?? "HEAD";
+  execFileSync("git", ["-C", repoDir, "worktree", "add", "-b", free, dir, startRef], {
     stdio: "pipe",
   });
 

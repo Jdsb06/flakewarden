@@ -4,12 +4,11 @@ Status per integration is only marked **verified** after it was exercised for re
 
 | Integration | Role | Status |
 |---|---|---|
-| Tirion (Sonar) | Builds this project; fixes flaky tests headless | **verified**: 0.5.0.983, headless result-json runs with Copilot gpt-4.1 and Gemini |
-| Tirion Vortex | SonarQube checks inside each Tirion fix | **blocked**: org not entitled to Vortex (paid add-on); asked organisers |
-| SonarQube Cloud | Quality gate on main and on each fix branch | **verified**: token valid, project `Jdsb06_flakewarden`, gate "Sonar way", automatic analysis ran |
-| Omega (Future AGI) | Workflow, agents, checkpoints, Tirion supervision | **verified**: library 1.4.2 `runAgent` + `tool` on `google:gemini-3.5-flash` returned the correct tool result. `omega chat` with Gemini fails (sends `prompt_cache_key`, rejected by Gemini): feedback-form item |
-
-| SonarQube MCP server (hosted) | Gives Tirion SonarQube tools (quality gate, issues, rules) | **verified**: added to Tirion as `sonarqube` (`https://api.sonarcloud.io/mcp`, token and org held as protected headers); headless Tirion run read gate status OK and 0 open issues |
+| Tirion (Sonar) | Builds this project; fixes flaky tests headless | **verified**: 0.5.0.983, headless result-json runs; GLM-5 on Amazon Bedrock, earlier Copilot gpt-4.1 and Gemini |
+| Tirion Vortex | SonarQube checks inside each Tirion fix | **not available**: org not entitled to Vortex (paid add-on) |
+| SonarQube Cloud | Quality gate on main and on each fix | main: project `Jdsb06_flakewarden`, automatic analysis. Fixes: project `Jdsb06_flakewarden-knack`, analysed with `@sonar/scan` |
+| Omega (Future AGI) | Night workflow, checkpoints, review agent | **verified**: 1.4.2 workflow runner, `runAgent` + `tool`, `ChatCompletionsCompatibleProvider` against Bedrock |
+| SonarQube MCP server (hosted) | Gives Tirion SonarQube tools | **verified**: added to Tirion as `sonarqube`; a headless run read the gate status and issues |
 
 Notes
 - Tirion masks values it finds in the workspace `.env` (including the
@@ -19,16 +18,28 @@ Notes
 - Local analysis via the MCP server JAR (`analyze_code_snippet`,
   `SONARQUBE_FORCE_LOCAL_ANALYSIS=true`) returned 0 issues even for code with
   obvious smells (bare except, `== None`), so it is not used. Analysis comes
-  from SonarQube Cloud automatic analysis of pushed branches.
+  from SonarQube Cloud: automatic analysis for this repository, the scanner for
+  fix worktrees.
 
 ## Configuration
 All secrets come from `.env` (see `.env.example`); never commit it.
 
 | Variable | Used by |
 |---|---|
-| `GEMINI_API_KEY`, `OMEGA_MODEL` | Omega agents (`google:` model prefix) |
-| `SONAR_TOKEN`, `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY`, `SONAR_REGION` | Verifier's quality-gate check (SonarQube Web API) |
-| `TIRION_VORTEX_TOKEN`, `TIRION_VORTEX_CLOUD`, `TIRION_VORTEX_ORGANIZATION`, `TIRION_VORTEX_PROJECT` | Tirion Vortex in headless runs |
+| `AWS_BEARER_TOKEN_BEDROCK` | Tirion and the review agent (Amazon Bedrock) |
+| `SONAR_TOKEN` | scanner and quality-gate checks |
+
+Node and the shell read `.env` slightly differently. Keep each line as plain
+`NAME=value`, without `export`.
+
+### Amazon Bedrock on a free-plan AWS account
+- Claude models and the `bedrock-runtime` Converse API were refused.
+- The OpenAI-compatible endpoint
+  `https://bedrock-mantle.us-east-1.api.aws/v1/chat/completions` works.
+- In Tirion the profile needs `service = "vllm"`; `openai_compatible` calls
+  `/v1/responses`, which these models do not support.
+- Omega's `createBedrockProvider` was refused ("Operation not allowed");
+  `ChatCompletionsCompatibleProvider` against the endpoint above works.
 
 ## References
 - Tirion headless: https://www.tirioncode.com/docs/automation/

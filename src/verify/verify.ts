@@ -30,6 +30,8 @@ export interface VerifyDeps {
   runs?: number;
   workDir: string;
   timeoutSec?: number;
+  /** For "is it already fixed?": the diff was guarded when it was accepted. */
+  skipGuard?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
     runs = 300,
     workDir,
     timeoutSec = 300,
+    skipGuard = false,
   } = deps;
 
   const reasons: string[] = [];
@@ -58,7 +61,7 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
   // Step 1: Check diff
   const { diff, files } = collectDiff(worktreeDir, baseCommit);
   const diffCheck = checkDiff(diff, files);
-  if (!diffCheck.ok) {
+  if (!skipGuard && !diffCheck.ok) {
     return {
       ok: false,
       runs: 0,
