@@ -64,3 +64,23 @@ rate-limit detection, resume), verify (fake runPytestFn: stops at first failure,
 bound maths), and a night test with fake fixer/verifier covering accept, retry then
 accept, and needs-human, plus restart skipping finished flakes. Run
 `node --test "test/**/*.test.ts"` and fix until green. Reply with pass/fail counts.
+
+## Facts about the existing code (read before writing)
+- `diagnoseFlake({target, nodeId, failingRoundLog, workDir})` in `src/diagnose/diagnose.ts`:
+  `failingRoundLog` is the CONTENTS of a report log, not a path. The Scout writes
+  `<workDir>/round-<N>.jsonl`; pick the first one (lowest N) in which `nodeId` failed
+  (parse with `parseReportLog`). On knack all six flakes diagnose as
+  `order-dependent` with one polluter each, so the reproduction is: run
+  `[...polluters, nodeId]` with `-p no:randomly -o addopts=`.
+- The target venv has the package installed in editable mode pointing at the ORIGINAL
+  repo. Every pytest run inside a fix worktree must set env `PYTHONPATH=<worktreeDir>`
+  so the worktree's code is the code under test.
+- Tirion settings come from config: add optional `fixer: { tirionBin?: string,
+  provider?: string, model?: string, timeoutSec?: number, maxAttempts?: number }` to
+  `flakewarden.config.json` / `src/config.ts`, and set it in the JSON to
+  `{"provider": "mantle", "model": "zai.glm-5", "timeoutSec": 900, "maxAttempts": 2}`.
+  `tirionBin` defaults to `tirion` on PATH, else `~/.local/bin/tirion`.
+- `src/cli.ts` must load `.env` at start with `process.loadEnvFile()` inside a
+  try/catch, so Tirion sees the provider key. Never print env values.
+- `--max-rounds` already limits the Scout; change its default in `src/cli.ts` to 30
+  so the night reaches the fix step quickly.
