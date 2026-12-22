@@ -1,0 +1,128 @@
+2026-12-23T02:56:29+05:30 [night] night started: night-20261223-b target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso2/work/knack commit=52f769a135a2c18326e025f510c031c99dfc5f69
+2026-12-23T02:56:30+05:30 [scout] round 1 [shuffle] seed=464002078 passed=242 failed=3 error=0 skipped=0 in 1.1s
+2026-12-23T02:56:31+05:30 [scout] round 2 [shuffle] seed=1140327147 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:56:31+05:30 [scout] NEW FLAKE tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg failed 1/2 runs
+2026-12-23T02:56:31+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired failed 1/2 runs
+2026-12-23T02:56:31+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired failed 1/2 runs
+2026-12-23T02:56:33+05:30 [scout] round 3 [load] seed=1895135050 passed=242 failed=3 error=0 skipped=0 in 1.6s
+2026-12-23T02:56:33+05:30 [scout] NEW FLAKE tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path failed 2/3 runs
+2026-12-23T02:56:33+05:30 [scout] NEW FLAKE tests/test_parser.py::TestParser::test_cli_ctx_type_error failed 1/3 runs
+2026-12-23T02:56:34+05:30 [scout] round 4 [shuffle] seed=1301553303 passed=245 failed=0 error=0 skipped=0 in 1.0s
+2026-12-23T02:56:34+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_extra_params failed 3/4 runs
+2026-12-23T02:56:34+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_missing_params failed 3/4 runs
+2026-12-23T02:56:35+05:30 [scout] round 5 [shuffle] seed=732673233 passed=243 failed=2 error=0 skipped=0 in 1.5s
+2026-12-23T02:56:35+05:30 [scout] NEW FLAKE tests/test_command_registration.py::TestCommandRegistration::test_cli_ctx_type_error failed 1/5 runs
+2026-12-23T02:56:35+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute failed 1/5 runs
+2026-12-23T02:56:37+05:30 [scout] round 6 [load] seed=218691258 passed=238 failed=7 error=0 skipped=0 in 1.7s
+2026-12-23T02:56:37+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_getfloat failed 1/6 runs
+2026-12-23T02:56:38+05:30 [scout] round 7 [shuffle] seed=887408128 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:56:38+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_has_option failed 1/7 runs
+2026-12-23T02:56:39+05:30 [scout] round 8 [shuffle] seed=177927292 passed=241 failed=4 error=0 skipped=0 in 1.3s
+2026-12-23T02:56:39+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expiring failed 1/8 runs
+2026-12-23T02:56:39+05:30 [scout] NEW FLAKE tests/test_experimental.py::TestArgumentExperimental::test_experimental_arguments_command_help failed 1/8 runs
+2026-12-23T02:56:41+05:30 [scout] round 9 [load] seed=377954256 passed=245 failed=0 error=0 skipped=0 in 1.5s
+2026-12-23T02:56:42+05:30 [scout] round 10 [shuffle] seed=1779586223 passed=240 failed=5 error=0 skipped=0 in 1.2s
+2026-12-23T02:56:42+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_set_config_value failed 1/10 runs
+2026-12-23T02:56:43+05:30 [scout] round 11 [shuffle] seed=1671681831 passed=242 failed=3 error=0 skipped=0 in 1.3s
+2026-12-23T02:56:43+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestCommandGroupDeprecation::test_deprecate_command_group_help_expiring failed 1/11 runs
+2026-12-23T02:56:43+05:30 [scout] NEW FLAKE tests/test_preview.py::TestCommandPreview::test_preview_command_plain_execute_only_show_error failed 1/11 runs
+2026-12-23T02:56:45+05:30 [scout] round 12 [load] seed=1203065291 passed=240 failed=5 error=0 skipped=0 in 1.6s
+2026-12-23T02:56:45+05:30 [scout] NEW FLAKE tests/test_output.py::TestOutput::test_out_json_non_ASCII failed 1/12 runs
+2026-12-23T02:56:45+05:30 [scout] NEW FLAKE tests/test_preview.py::TestArgumentPreview::test_preview_arguments_execute_only_show_error failed 1/12 runs
+2026-12-23T02:56:46+05:30 [scout] round 13 [shuffle] seed=1514328726 passed=245 failed=0 error=0 skipped=0 in 1.4s
+2026-12-23T02:56:48+05:30 [scout] round 14 [shuffle] seed=468601753 passed=242 failed=3 error=0 skipped=0 in 1.2s
+2026-12-23T02:56:48+05:30 [scout] NEW FLAKE tests/test_completion.py::TestCompletion::test_case_insensitive_choices_empty failed 1/14 runs
+2026-12-23T02:56:48+05:30 [scout] NEW FLAKE tests/test_completion.py::TestCompletion::test_completer_not_active failed 1/14 runs
+2026-12-23T02:56:48+05:30 [scout] NEW FLAKE tests/test_preview.py::TestCommandPreview::test_preview_command_implicitly_execute failed 1/14 runs
+2026-12-23T02:56:49+05:30 [scout] round 15 [load] seed=980524287 passed=236 failed=9 error=0 skipped=0 in 1.7s
+2026-12-23T02:56:49+05:30 [scout] NEW FLAKE tests/test_log.py::TestLoggingEventHandling::test_logging_argument_registrations failed 1/15 runs
+2026-12-23T02:56:49+05:30 [scout] NEW FLAKE tests/test_parser.py::TestParser::test_register_simple_commands failed 1/15 runs
+2026-12-23T02:56:51+05:30 [scout] round 16 [shuffle] seed=975947495 passed=245 failed=0 error=0 skipped=0 in 1.2s
+2026-12-23T02:56:52+05:30 [scout] round 17 [shuffle] seed=1331639816 passed=236 failed=9 error=0 skipped=0 in 1.2s
+2026-12-23T02:56:52+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_get_not_found_option failed 1/17 runs
+2026-12-23T02:56:52+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_has_option_local failed 1/17 runs
+2026-12-23T02:56:52+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_hidden_non_deprecated failed 1/17 runs
+2026-12-23T02:56:53+05:30 [scout] round 18 [load] seed=771434758 passed=242 failed=3 error=0 skipped=0 in 1.2s
+2026-12-23T02:56:54+05:30 [scout] round 19 [shuffle] seed=1605898702 passed=241 failed=4 error=0 skipped=0 in 1.1s
+2026-12-23T02:56:55+05:30 [scout] round 20 [shuffle] seed=1846195460 passed=240 failed=5 error=0 skipped=0 in 1.1s
+2026-12-23T02:56:57+05:30 [scout] round 21 [load] seed=357261716 passed=245 failed=0 error=0 skipped=0 in 1.6s
+2026-12-23T02:56:58+05:30 [scout] round 22 [shuffle] seed=1810212013 passed=244 failed=1 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:00+05:30 [scout] round 23 [shuffle] seed=932752525 passed=241 failed=4 error=0 skipped=0 in 1.6s
+2026-12-23T02:57:01+05:30 [scout] round 24 [load] seed=1646000803 passed=241 failed=4 error=0 skipped=0 in 1.4s
+2026-12-23T02:57:01+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_getint failed 1/24 runs
+2026-12-23T02:57:02+05:30 [scout] round 25 [shuffle] seed=533335488 passed=243 failed=2 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:02+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestCommandGroupDeprecation::test_deprecate_command_group_help_expiring_no_color failed 1/25 runs
+2026-12-23T02:57:03+05:30 [scout] round 26 [shuffle] seed=1620215330 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:05+05:30 [scout] round 27 [load] seed=1823240708 passed=237 failed=8 error=0 skipped=0 in 1.7s
+2026-12-23T02:57:05+05:30 [scout] NEW FLAKE tests/test_log.py::TestCLILogging::test_get_console_log_levels failed 1/27 runs
+2026-12-23T02:57:05+05:30 [scout] NEW FLAKE tests/test_output.py::TestOutput::test_out_yaml_valid failed 1/27 runs
+2026-12-23T02:57:06+05:30 [scout] round 28 [shuffle] seed=1994261823 passed=245 failed=0 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:07+05:30 [scout] round 29 [shuffle] seed=1002618740 passed=240 failed=5 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:07+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_get_local failed 1/29 runs
+2026-12-23T02:57:09+05:30 [scout] round 30 [load] seed=1161842853 passed=239 failed=6 error=0 skipped=0 in 1.7s
+2026-12-23T02:57:09+05:30 [scout] NEW FLAKE tests/test_parser.py::TestParser::test_case_insensitive_enum_choices failed 1/30 runs
+2026-12-23T02:57:09+05:30 [scout] NEW FLAKE tests/test_preview.py::TestCommandPreview::test_preview_command_group_help failed 1/30 runs
+2026-12-23T02:57:10+05:30 [scout] round 31 [shuffle] seed=713106699 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:10+05:30 [scout] NEW FLAKE tests/test_preview.py::TestArgumentPreview::test_preview_arguments_execute failed 1/31 runs
+2026-12-23T02:57:11+05:30 [scout] round 32 [shuffle] seed=853224561 passed=243 failed=2 error=0 skipped=0 in 1.4s
+2026-12-23T02:57:13+05:30 [scout] round 33 [load] seed=745578551 passed=244 failed=1 error=0 skipped=0 in 1.3s
+2026-12-23T02:57:14+05:30 [scout] round 34 [shuffle] seed=1928555529 passed=245 failed=0 error=0 skipped=0 in 1.0s
+2026-12-23T02:57:15+05:30 [scout] round 35 [shuffle] seed=1731133956 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:17+05:30 [scout] round 36 [load] seed=751391858 passed=237 failed=8 error=0 skipped=0 in 1.7s
+2026-12-23T02:57:17+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_getint_error failed 1/36 runs
+2026-12-23T02:57:17+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_items failed 1/36 runs
+2026-12-23T02:57:18+05:30 [scout] round 37 [shuffle] seed=911687090 passed=239 failed=6 error=0 skipped=0 in 1.2s
+2026-12-23T02:57:19+05:30 [scout] round 38 [shuffle] seed=1211274375 passed=243 failed=2 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:20+05:30 [scout] round 39 [load] seed=1903416992 passed=239 failed=6 error=0 skipped=0 in 1.4s
+2026-12-23T02:57:20+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_getint_local failed 1/39 runs
+2026-12-23T02:57:20+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_set_config_value_duplicate_section_ok failed 1/39 runs
+2026-12-23T02:57:20+05:30 [scout] NEW FLAKE tests/test_log.py::TestLoggingEventHandling::test_cli_ctx_type_error failed 1/39 runs
+2026-12-23T02:57:22+05:30 [scout] round 40 [shuffle] seed=749444610 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:23+05:30 [scout] round 41 [shuffle] seed=357300558 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:24+05:30 [scout] round 42 [load] seed=189911939 passed=242 failed=3 error=0 skipped=0 in 1.7s
+2026-12-23T02:57:26+05:30 [scout] round 43 [shuffle] seed=345992061 passed=244 failed=1 error=0 skipped=0 in 1.3s
+2026-12-23T02:57:27+05:30 [scout] round 44 [shuffle] seed=668543971 passed=245 failed=0 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:28+05:30 [scout] round 45 [load] seed=914002503 passed=245 failed=0 error=0 skipped=0 in 1.6s
+2026-12-23T02:57:29+05:30 [scout] round 46 [shuffle] seed=1826740902 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:31+05:30 [scout] round 47 [shuffle] seed=249766338 passed=238 failed=7 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:31+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_get failed 1/47 runs
+2026-12-23T02:57:32+05:30 [scout] round 48 [load] seed=35573264 passed=243 failed=2 error=0 skipped=0 in 1.5s
+2026-12-23T02:57:32+05:30 [scout] NEW FLAKE tests/test_parser.py::TestParser::test_check_value_invalid_command failed 1/48 runs
+2026-12-23T02:57:32+05:30 [scout] NEW FLAKE tests/test_parser.py::TestParser::test_required_parameter failed 1/48 runs
+2026-12-23T02:57:33+05:30 [scout] round 49 [shuffle] seed=1722040861 passed=239 failed=6 error=0 skipped=0 in 1.2s
+2026-12-23T02:57:34+05:30 [scout] round 50 [shuffle] seed=574890230 passed=240 failed=5 error=0 skipped=0 in 1.0s
+2026-12-23T02:57:36+05:30 [scout] round 51 [load] seed=2023684134 passed=239 failed=6 error=0 skipped=0 in 1.5s
+2026-12-23T02:57:37+05:30 [scout] round 52 [shuffle] seed=51563125 passed=243 failed=2 error=0 skipped=0 in 1.3s
+2026-12-23T02:57:38+05:30 [scout] round 53 [shuffle] seed=1682399226 passed=241 failed=4 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:38+05:30 [scout] NEW FLAKE tests/test_experimental.py::TestCommandGroupExperimental::test_experimental_command_group_help_plain failed 1/53 runs
+2026-12-23T02:57:40+05:30 [scout] round 54 [load] seed=710453263 passed=243 failed=2 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:40+05:30 [scout] NEW FLAKE tests/test_preview.py::TestCommandPreview::test_preview_command_plain_execute failed 1/54 runs
+2026-12-23T02:57:41+05:30 [scout] round 55 [shuffle] seed=1208887983 passed=245 failed=0 error=0 skipped=0 in 1.0s
+2026-12-23T02:57:42+05:30 [scout] round 56 [shuffle] seed=64320521 passed=243 failed=2 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:43+05:30 [scout] round 57 [load] seed=1972932462 passed=240 failed=5 error=0 skipped=0 in 1.7s
+2026-12-23T02:57:43+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestCommandGroupDeprecation::test_deprecate_command_group_help_hidden failed 1/57 runs
+2026-12-23T02:57:45+05:30 [scout] round 58 [shuffle] seed=1252747652 passed=245 failed=0 error=0 skipped=0 in 1.0s
+2026-12-23T02:57:46+05:30 [scout] round 59 [shuffle] seed=355369373 passed=242 failed=3 error=0 skipped=0 in 1.1s
+2026-12-23T02:57:46+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_getboolean_local failed 1/59 runs
+2026-12-23T02:57:47+05:30 [scout] round 60 [load] seed=476868216 passed=241 failed=4 error=0 skipped=0 in 1.7s
+2026-12-23T02:57:47+05:30 [scout] NEW FLAKE tests/test_config.py::TestCLIConfig::test_get_fallback failed 1/60 runs
+2026-12-23T02:57:47+05:30 [scout] scout finished: rounds=60 flaky=47
+2026-12-23T02:57:47+05:30 [triage] selected 6: tests/test_help.py::TestHelp::test_help_missing_params, tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path, tests/test_help.py::TestHelp::test_help_extra_params, tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg, tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired, tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired
+2026-12-23T02:57:47+05:30 [fix] processing 6 flake(s)
+2026-12-23T02:57:47+05:30 [fix] created night branch flakewarden/night-night-20261223-b
+2026-12-23T02:57:47+05:30 [fix] created night worktree at /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso2/state/work/night-20261223-b/worktrees/night
+2026-12-23T02:57:57+05:30 [fix] diagnosed tests/test_help.py::TestHelp::test_help_missing_params: order-dependent
+2026-12-23T02:57:57+05:30 [investigate] investigating tests/test_help.py::TestHelp::test_help_missing_params
+2026-12-23T02:58:46+05:30 [investigate] experiments=3 recalled=0 root cause: The polluter test `test_register_simple_commands` modifies a class-level attribute `CLICommandParser
+2026-12-23T02:58:46+05:30 [fix] attempt 1/2 for tests/test_help.py::TestHelp::test_help_missing_params
+2026-12-23T03:00:25+05:30 [fix] rejected: Verification failed: Run 48 (reproducing order) failed
+2026-12-23T03:00:25+05:30 [fix] attempt 2/2 for tests/test_help.py::TestHelp::test_help_missing_params
+2026-12-23T03:02:59+05:30 [fix] rejected: Verification failed: Shuffled run 48 (seed=48) failed
+2026-12-23T03:02:59+05:30 [fix] finalizing tests/test_help.py::TestHelp::test_help_missing_params: current status is verifying, transitioning to needs-human
+2026-12-23T03:02:59+05:30 [fix] needs-human: tests/test_help.py::TestHelp::test_help_missing_params
+2026-12-23T03:03:08+05:30 [fix] diagnosed tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path: order-dependent
+2026-12-23T03:03:08+05:30 [investigate] investigating tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+2026-12-23T03:04:23+05:30 [investigate] experiments=3 recalled=0 root cause: Class-level state mutation: tests/test_parser.py::TestParser::test_register_simple_commands modifies
+2026-12-23T03:04:23+05:30 [fix] attempt 1/2 for tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+2026-12-23T03:07:56+05:30 [fix] rejected: Verification failed: Shuffled run 44 (seed=44) failed
+2026-12-23T03:07:56+05:30 [fix] attempt 2/2 for tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path

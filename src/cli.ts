@@ -4,6 +4,7 @@ import { openStore } from ".//state/store.ts";
 import { NightLog } from "./log/night-log.ts";
 import { runNight } from "./workflow/night.ts";
 import * as path from "node:path";
+import { useNightTmpDir } from "./night-tmp.ts";
 
 // Load .env file for provider keys (never print values)
 try {
@@ -49,6 +50,7 @@ async function main() {
   const workDir = path.resolve(stateDir, "work", resolvedNightId);
   const selected = targets[target];
   const python = selected.python ?? "python3";
+  useNightTmpDir(resolvedNightId);
   const store = openStore(dbPath);
   const log = new NightLog({ runsDir, nightId: resolvedNightId, store });
   // State is already durable, so a signal only needs to be recorded.
