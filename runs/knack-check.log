@@ -1,0 +1,19 @@
+2026-12-22T19:58:58+05:30 [night] night started: knack-check target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/work/knack commit=52f769a135a2c18326e025f510c031c99dfc5f69
+2026-12-22T19:58:59+05:30 [scout] round 1 [shuffle] seed=140491753 passed=243 failed=2 error=0 skipped=0 in 0.9s
+2026-12-22T19:59:00+05:30 [scout] round 2 [shuffle] seed=783486362 passed=242 failed=3 error=0 skipped=0 in 1.1s
+2026-12-22T19:59:00+05:30 [scout] NEW FLAKE tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg failed 1/2 runs
+2026-12-22T19:59:00+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired failed 1/2 runs
+2026-12-22T19:59:00+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired failed 1/2 runs
+2026-12-22T19:59:00+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_extra_params failed 1/2 runs
+2026-12-22T19:59:00+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_missing_params failed 1/2 runs
+2026-12-22T19:59:01+05:30 [scout] round 3 [load] seed=1975257805 passed=243 failed=2 error=0 skipped=0 in 0.9s
+2026-12-22T19:59:01+05:30 [scout] round 4 [shuffle] seed=74052228 passed=241 failed=4 error=0 skipped=0 in 0.8s
+2026-12-22T19:59:01+05:30 [scout] NEW FLAKE tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path failed 1/4 runs
+2026-12-22T19:59:02+05:30 [scout] round 5 [shuffle] seed=1050870629 passed=242 failed=3 error=0 skipped=0 in 0.8s
+2026-12-22T19:59:03+05:30 [scout] round 6 [load] seed=1655763743 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-22T19:59:04+05:30 [scout] round 7 [shuffle] seed=391508374 passed=244 failed=1 error=0 skipped=0 in 0.8s
+2026-12-22T19:59:05+05:30 [scout] round 8 [shuffle] seed=923370320 passed=242 failed=3 error=0 skipped=0 in 1.1s
+2026-12-22T19:59:07+05:30 [scout] round 9 [load] seed=1648770137 passed=239 failed=6 error=0 skipped=0 in 1.2s
+2026-12-22T19:59:07+05:30 [scout] scout finished: rounds=9 flaky=6
+2026-12-22T19:59:07+05:30 [triage] selected 6: tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg, tests/test_help.py::TestHelp::test_help_extra_params, tests/test_help.py::TestHelp::test_help_missing_params, tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired, tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired, tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+2026-12-22T19:59:07+05:30 [report] morning report written: runs/knack-check-morning-report.md

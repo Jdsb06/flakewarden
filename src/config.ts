@@ -4,12 +4,26 @@ interface RawConfig {
   sonar: { organization: string; projectKey: string; region: string };
   omega: { model: string };
   paths: { runsDir: string; stateDir: string };
+  targets?: Record<string, {
+    repoDir: string;
+    python?: string;
+    pytestArgs?: string[];
+    timeoutSec?: number;
+    loadWorkers?: number;
+  }>;
 }
 
 export interface FlakewardenConfig {
   sonar: { organization: string; projectKey: string; region: "eu" | "us" };
   omega: { model: string };
   paths: { runsDir: string; stateDir: string };
+  targets?: Record<string, {
+    repoDir: string;
+    python?: string;
+    pytestArgs?: string[];
+    timeoutSec?: number;
+    loadWorkers?: number;
+  }>;
 }
 
 function isNonEmptyString(x: unknown): x is string {
@@ -56,5 +70,6 @@ export function loadConfig(path = "flakewarden.config.json"): FlakewardenConfig 
       runsDir: parsed.paths.runsDir,
       stateDir: parsed.paths.stateDir,
     },
+    targets: parsed.targets || {},
   });
 }

@@ -61,3 +61,28 @@ Blocked / limits
 Next
 - Tirion task 03 (Scout) queued for when Copilot's limit lifts; task 04
   (durable Omega night workflow + real kill -9 test) spec ready.
+
+## 2026-12-22 (evening): durable night workflow (task 04)
+
+Who wrote what:
+- **Tirion (GPT-4.1, Gemini 3.5 Flash):** first draft of `src/workflow/durable.ts`,
+  `src/workflow/night.ts`, `src/cli.ts` and the `targets` config; a second GPT-4.1
+  pass rewrote most of `night.ts` from a review (`tirion-tasks/04b-review.md`).
+- **Claude Code (review fixes):** imports, log lines, `cli.ts` (the draft stubbed
+  the Scout and did not load under ESM), absolute `workDir`, and the workflow tests
+  `test/durable.test.ts`, `test/night.test.ts`, `test/helpers/crash-child.ts` (the
+  draft's kill test was a stub).
+
+Real results:
+- `node --test "test/**/*.test.ts"`: 31 tests, 30 pass, 0 fail, 1 skipped (real
+  pytest integration test, needs `FLAKEWARDEN_TEST_PYTHON`).
+- The pull-the-plug test sends a real SIGKILL to a child process; the finished step
+  is not redone and the in-flight step runs again (at-least-once).
+- `runs/knack-check.log`: a short real night on microsoft/knack at `52f769a` found
+  all 6 known flaky tests in 9 Scout rounds.
+
+Free quotas (Copilot, Gemini) ran out repeatedly, which is why review fixes were
+done by hand.
+
+To run the knack target: clone microsoft/knack into `work/knack`, create
+`work/knack/.venv`, then `pip install -e . pytest pytest-randomly pytest-reportlog`.

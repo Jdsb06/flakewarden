@@ -1,0 +1,18 @@
+tirion: session sess_e0bc27161ef8af55
+tool: read_slice, CLAUDE.md
+tool: read_slice, docs/ARCHITECTURE.md
+tool: glob, **/*.ts
+tool: glob, **/*.ts
+tool: glob, 39-crash-safe-workflow*
+tool: read_slice, src/config.ts
+tool: read_slice, src/state/store.ts
+tool: read_slice, src/log/night-log.ts
+tool: read_slice, src/scout/scout.ts
+tool: read_slice, src/scout/round.ts
+tool: read_slice, src/scout/stats.ts
+tool: read_slice, .reference/omega/39-crash-safe-workflow__index.mjs
+tool: read_slice, .reference/omega/39-crash-safe-workflow__README.md
+tool: read_slice, .reference/omega/39-crash-safe-workflow__index.test.mjs
+tirion: failed after 19s, 14 tool calls, 11 files, gpt-4.1, 30,131 input and 669 output tokens, $0.00, session sess_e0bc27161ef8af55
+error: provider request failed: GitHub Copilot 429 Too Many Requests: Sorry, you've exceeded your rate limit for utility models. Please review our [Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). ; the provider asked to retry after 2h 50m 25s, longer than the 1m 00s Tirion waits
+  next: wait 2h 50m 25s, then retry it in the session with `tirion --resume sess_e0bc27161ef8af55`

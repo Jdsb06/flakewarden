@@ -1,0 +1,4 @@
+tirion: session sess_4b76edfb8e58fce9
+tirion: failed after 5s, no tool calls, gpt-4.1, session sess_4b76edfb8e58fce9
+error: provider request failed: GitHub Copilot 429 Too Many Requests: Sorry, you've exceeded your rate limit for utility models. Please review our [Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). ; the provider asked to retry after 2h 01m 08s, longer than the 1m 00s Tirion waits
+  next: wait 2h 01m 08s, then retry it in the session with `tirion --resume sess_4b76edfb8e58fce9`

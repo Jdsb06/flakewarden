@@ -1,0 +1,11 @@
+tirion: resuming a session recorded under github-copilot/gpt-4.1 with google/gemini-3.5-flash; provider-specific continuation state may not apply
+tirion: session sess_4b76edfb8e58fce9
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+tool: shell, node --test "test/**/*.test.ts"
+tool: shell, node --test "test/**/*.test.ts", failed: exit 1
+tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+
+warning: terminated; stopping after the current step, and retained background work gets one bounded grace to stop its own child processes; send the signal again to exit now, keeping only the last committed session state
+tirion: cancelled after 5m 16s, 1 tool call failed, gemini-3.5-flash, 48,199 input and 436 output tokens, $0.08, session sess_4b76edfb8e58fce9
+error: interrupted by termination signal (SIGTERM)
+  next: continue it in the session with `tirion --resume sess_4b76edfb8e58fce9`
