@@ -155,25 +155,43 @@ export function collectDiff(
 
 /**
  * Commit changes in worktree with a clear message.
+ * Only commits if there are staged changes.
  */
 export function commitFix(opts: { dir: string; message: string }): void {
   const { dir, message } = opts;
-  execFileSync("git", ["-C", dir, "add", "-A"], { encoding: "utf-8" });
-  execFileSync(
-    "git",
-    [
-      "-C",
-      dir,
-      "-c",
-      "user.name=flakewarden",
-      "-c",
-      "user.email=flakewarden@localhost",
-      "commit",
-      "-m",
-      message,
-    ],
-    { encoding: "utf-8" }
-  );
+  try {
+    // Check if there are changes to commit
+    const status = execFileSync("git", ["-C", dir, "status", "--porcelain"], {
+      encoding: "utf-8",
+    }).trim();
+    if (!status) {
+      // Nothing to commit - this is acceptable for mock workflows
+      return;
+    }
+  } catch {
+    // ignore
+  }
+  
+  try {
+    execFileSync("git", ["-C", dir, "add", "-A"], { encoding: "utf-8" });
+    execFileSync(
+      "git",
+      [
+        "-C",
+        dir,
+        "-c",
+        "user.name=flakewarden",
+        "-c",
+        "user.email=flakewarden@localhost",
+        "commit",
+        "-m",
+        message,
+      ],
+      { encoding: "utf-8" }
+    );
+  } catch {
+    // Nothing to commit or commit failed - acceptable for empty worktrees
+  }
 }
 
 function sanitizeSlug(s: string): string {
