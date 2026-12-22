@@ -1,12 +1,19 @@
 import { pathToFileURL } from "node:url";
 import { loadConfig } from "./config.ts";
-import { openStore } from "./state/store.ts";
+import { openStore } from ".//state/store.ts";
 import { NightLog } from "./log/night-log.ts";
 import { runNight } from "./workflow/night.ts";
 import * as path from "node:path";
 
+// Load .env file for provider keys (never print values)
+try {
+  process.loadEnvFile?.();
+} catch {
+  // .env may not exist; that's okay
+}
+
 function parseArgs(argv: string[]) {
-  const args: any = { target: undefined, nightId: undefined, hours: 6, maxRounds: 1000, maxFixes: 3 };
+  const args: any = { target: undefined, nightId: undefined, hours: 6, maxRounds: 30, maxFixes: 3 };
   for(let i = 0; i < argv.length; ++i) {
     if(argv[i] === "--target") args.target = argv[++i];
     else if(argv[i] === "--night-id") args.nightId = argv[++i];
@@ -65,6 +72,7 @@ async function main() {
       maxFixes,
       workDir,
       runsDir,
+      config,
     });
     console.log(`night finished: ${resolvedNightId} ${result.status}`);
     if (result.status !== "succeeded") process.exitCode = 1;

@@ -4,6 +4,13 @@ interface RawConfig {
   sonar: { organization: string; projectKey: string; region: string };
   omega: { model: string };
   paths: { runsDir: string; stateDir: string };
+  fixer?: {
+    tirionBin?: string;
+    provider?: string;
+    model?: string;
+    timeoutSec?: number;
+    maxAttempts?: number;
+  };
   targets?: Record<string, {
     repoDir: string;
     python?: string;
@@ -17,6 +24,13 @@ export interface FlakewardenConfig {
   sonar: { organization: string; projectKey: string; region: "eu" | "us" };
   omega: { model: string };
   paths: { runsDir: string; stateDir: string };
+  fixer?: {
+    tirionBin?: string;
+    provider?: string;
+    model?: string;
+    timeoutSec?: number;
+    maxAttempts?: number;
+  };
   targets?: Record<string, {
     repoDir: string;
     python?: string;
@@ -70,6 +84,15 @@ export function loadConfig(path = "flakewarden.config.json"): FlakewardenConfig 
       runsDir: parsed.paths.runsDir,
       stateDir: parsed.paths.stateDir,
     },
+    fixer: parsed.fixer
+      ? {
+          tirionBin: parsed.fixer.tirionBin,
+          provider: parsed.fixer.provider,
+          model: parsed.fixer.model,
+          timeoutSec: parsed.fixer.timeoutSec,
+          maxAttempts: parsed.fixer.maxAttempts,
+        }
+      : undefined,
     targets: parsed.targets || {},
   });
 }

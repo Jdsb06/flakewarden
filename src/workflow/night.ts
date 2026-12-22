@@ -18,6 +18,11 @@ import { runScout } from "../scout/scout.ts";
 import type { RoundTarget } from "../scout/round.ts";
 import { wilsonInterval } from "../scout/stats.ts";
 import { checkpointSaver, runDurable } from "./durable.ts";
+import { diagnoseFlake, type Diagnosis } from "../diagnose/diagnose.ts";
+import { createFixWorktree, collectDiff, commitFix } from "../fix/workspace.ts";
+import { runFixer } from "../fix/fixer.ts";
+import { verifyFix } from "../verify/verify.ts";
+import type { FlakewardenConfig } from "../config.ts";
 
 export interface NightToolsDeps {
   store: FlakeStore;
@@ -27,11 +32,14 @@ export interface NightToolsDeps {
   runsDir: string;
   now?: () => Date;
   runScoutFn?: typeof runScout;
+  config?: FlakewardenConfig;
+  diagnoseFlakeFn?: typeof diagnoseFlake;
+  runFixerFn?: typeof runFixer;
+  verifyFixFn?: typeof verifyFix;
 }
 
 export function createNightTools(deps: NightToolsDeps) {
-  const { store, log, target, workDir, runsDir, now = () => new Date(), runScoutFn = runScout } = deps;
-
+  const { store, log, target, workDir, runsDir, now = () => new Date(), runScoutFn = runScout, diagnoseFlakeFn, runFixerFn, verifyFixFn, config } = deps;
   const prepareTool = tool({
     name: "prepare",
     description: "Initialize or resume night, record commit SHA and log status.",
@@ -100,6 +108,169 @@ export function createNightTools(deps: NightToolsDeps) {
     },
   });
 
+  // Capture deps for use in fix tool
+  const capturedDeps = deps;
+
+  const fixTool = tool({
+    name: "fix",
+    description: "Diagnose and fix selected flaky tests, verify fixes.",
+    inputSchema: { nightId: "string", maxFixes: "string" },
+    execute: async ({ nightId, maxFixes }: { nightId: string; maxFixes: string | number }) => {
+      const limit = Number(maxFixes);
+      const selectedFlakes = store.listFlakes(nightId).filter(f => f.status === "confirmed" || f.status === "diagnosed");
+      const toFix = selectedFlakes.slice(0, limit);
+      log.log("fix", `processing ${toFix.length} flake(s)`);
+
+      const fixerConfig = capturedDeps.config?.fixer ?? {};
+      const tirionBin = fixerConfig.tirionBin ?? process.env.TIRION_BIN ?? "tirion";
+      const maxAttempts = fixerConfig.maxAttempts ?? 2;
+      const timeoutSec = fixerConfig.timeoutSec ?? 900;
+      const provider = fixerConfig.provider;
+      const model = fixerConfig.model;
+
+      const results: Array<{ nodeId: string; status: string; attempts: number; reason?: string }> = [];
+      const logDir = path.join(runsDir, nightId, "fix-logs");
+      fs.mkdirSync(logDir, { recursive: true });
+
+      for (const flake of toFix) {
+        const nodeId = flake.node_id;
+        const checkpointKey = `fix:${nightId}:${nodeId}`;
+
+        // Skip if already done
+        const existing = store.getFlake(nightId, nodeId);
+        if (existing?.status === "accepted" || existing?.status === "needs-human") {
+          log.log("fix", `skipping ${nodeId}: already ${existing.status}`);
+          continue;
+        }
+
+        // Diagnose if needed
+        let diagnosis: Diagnosis;
+        if (existing?.status === "diagnosed" && existing.evidence_json) {
+          diagnosis = JSON.parse(existing.evidence_json) as Diagnosis;
+        } else {
+          store.transitionFlake(nightId, nodeId, "confirmed", "diagnosing");
+          const roundDir = path.join(workDir);
+          // Find first round where this node failed
+          const rounds = store.completedRoundNumbers(nightId);
+          let failingRoundLog = "";
+          for (const roundNo of rounds) {
+            const logPath = path.join(roundDir, `round-${roundNo}.jsonl`);
+            if (fs.existsSync(logPath)) {
+              const logContent = fs.readFileSync(logPath, "utf8");
+              if (logContent.includes(nodeId) && logContent.includes("failed")) {
+                failingRoundLog = logContent;
+                break;
+              }
+            }
+          }
+          diagnosis = await (capturedDeps.diagnoseFlakeFn ?? diagnoseFlake)({
+            target,
+            nodeId,
+            failingRoundLog,
+            workDir,
+          });
+          store.transitionFlake(nightId, nodeId, "diagnosing", "diagnosed", {
+            cause: diagnosis.cause,
+            evidence_json: JSON.stringify(diagnosis),
+          });
+          log.log("fix", `diagnosed ${nodeId}: ${diagnosis.cause}`);
+        }
+
+        // Create worktree
+        const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+        const worktreesDir = path.join(workDir, "worktrees");
+        const worktree = createFixWorktree({
+          repoDir: target.repoDir,
+          workDir: worktreesDir,
+          flakeSlug: slug,
+        });
+
+        // Try fixing
+        let attempt = 0;
+        let lastSessionId: string | undefined;
+        let lastFeedback: string | undefined;
+        let fixAccepted = false;
+
+        while (attempt < maxAttempts && !fixAccepted) {
+          attempt++;
+          log.log("fix", `attempt ${attempt}/${maxAttempts} for ${nodeId}`);
+
+          store.transitionFlake(nightId, nodeId, "diagnosed", "fixing");
+          const fixResult = await (capturedDeps.runFixerFn ?? runFixer)({
+            worktreeDir: worktree.dir,
+            pythonPath: target.python,
+            nodeId,
+            diagnosis,
+            feedback: lastFeedback,
+            sessionId: lastSessionId,
+            tirionBin,
+            provider,
+            model,
+            timeoutSec,
+            logDir,
+            attempt,
+          });
+
+          if (fixResult.status === "rate-limited") {
+            log.log("fix", `rate-limited on ${nodeId}`);
+            store.transitionFlake(nightId, nodeId, "fixing", "needs-human", {
+              attempts: attempt,
+            });
+            results.push({ nodeId, status: "needs-human", attempts: attempt, reason: "rate-limited" });
+            break;
+          }
+
+          if (fixResult.status === "failed") {
+            lastFeedback = `Fix attempt ${attempt} failed: ${fixResult.error}`;
+            continue;
+          }
+
+          // Verify
+          store.transitionFlake(nightId, nodeId, "fixing", "verifying");
+          const verifyResult = await (capturedDeps.verifyFixFn ?? verifyFix)({
+            worktreeDir: worktree.dir,
+            pythonPath: target.python,
+            nodeId,
+            diagnosis,
+            workDir,
+          });
+
+          if (verifyResult.ok) {
+            fixAccepted = true;
+            // Commit fix
+            commitFix({ dir: worktree.dir, message: `fix: resolve flaky ${nodeId}` });
+            store.transitionFlake(nightId, nodeId, "verifying", "accepted", {
+              attempts: attempt,
+              evidence_json: JSON.stringify({
+                diagnosis,
+                verify: { runs: verifyResult.runs, failures: verifyResult.failures },
+              }),
+            });
+            log.log("fix", `accepted fix for ${nodeId}`);
+            results.push({ nodeId, status: "accepted", attempts: attempt });
+          } else {
+            lastFeedback = `Verification failed: ${verifyResult.reasons.join(", ")}`;
+            lastSessionId = fixResult.sessionId;
+          }
+        }
+
+        if (!fixAccepted && attempt >= maxAttempts) {
+          store.transitionFlake(nightId, nodeId, "verifying", "needs-human", {
+            attempts: attempt,
+          });
+          log.log("fix", `needs-human: ${nodeId}`);
+          results.push({ nodeId, status: "needs-human", attempts: attempt, reason: lastFeedback });
+        }
+
+        // Save checkpoint for restart safety
+        store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId });
+      }
+
+      log.log("fix", `finished: ${results.filter(r => r.status === "accepted").length} accepted, ${results.filter(r => r.status === "needs-human").length} need human`);
+      return { results };
+    },
+  });
+
   const reportTool = tool({
     name: "report",
     description: "Generate morning report markdown document and mark night finished.",
@@ -123,7 +294,22 @@ export function createNightTools(deps: NightToolsDeps) {
           const { low, high } = wilsonInterval(failures, runs);
           wilsonStr = `[${(low * 100).toFixed(1)}%, ${(high * 100).toFixed(1)}%]`;
         }
-        return `| \`${f.node_id}\` | ${f.status} | ${failures}/${runs} | ${wilsonStr} |`;
+
+        // Add fix information
+        let fixInfo = "-";
+        if (f.status === "accepted" || f.status === "needs-human") {
+          const evidence = f.evidence_json ? JSON.parse(f.evidence_json) : {};
+          const attempts = evidence.attempts ?? 1;
+          if (f.status === "accepted") {
+            const verifyRuns = evidence.verify?.runs ?? 0;
+            const verifyFailures = evidence.verify?.failures ?? 0;
+            fixInfo = `✅ ${attempts} attempts, ${verifyFailures}/${verifyRuns} verify failures`;
+          } else {
+            fixInfo = `❌ ${attempts} attempts, needs review`;
+          }
+        }
+
+        return `| \`${f.node_id}\` | ${f.status} | ${failures}/${runs} | ${wilsonStr} | ${fixInfo} |`;
       });
 
       const markdown = `# Morning Report: ${nightId}
@@ -137,9 +323,9 @@ export function createNightTools(deps: NightToolsDeps) {
 
 ## Flaky Tests
 
-| Node ID | Status | Failures / Runs | Wilson 95% Interval |
-|---|---|---|---|
-${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - |"}
+| Node ID | Status | Failures / Runs | Wilson 95% Interval | Fix Info |
+|---|---|---|---|---|
+${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - | - |"}
 `;
 
       fs.writeFileSync(reportPath, markdown, "utf8");
@@ -149,7 +335,7 @@ ${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - |"}
     },
   });
 
-  return { prepare: prepareTool, scout: scoutTool, triage: triageTool, report: reportTool };
+  return { prepare: prepareTool, scout: scoutTool, triage: triageTool, fix: fixTool, report: reportTool };
 }
 
 export function nightWorkflow() {
@@ -161,6 +347,7 @@ export function nightWorkflow() {
       toolStep("prepare", "prepare", { arguments: { nightId: "{{input.nightId}}", target: "{{input.target}}" } }),
       toolStep("scout", "scout", { arguments: { nightId: "{{input.nightId}}", scoutUntil: "{{input.scoutUntil}}", maxRounds: "{{input.maxRounds}}" } }),
       toolStep("triage", "triage", { arguments: { nightId: "{{input.nightId}}", maxFixes: "{{input.maxFixes}}" } }),
+      toolStep("fix", "fix", { arguments: { nightId: "{{input.nightId}}", maxFixes: "{{input.maxFixes}}" } }),
       toolStep("report", "report", { arguments: { nightId: "{{input.nightId}}" } }),
       outputStep(),
     ],
@@ -179,6 +366,7 @@ export async function runNight({
   runsDir,
   now = () => new Date(),
   runScoutFn = runScout,
+  config,
 }: {
   store: FlakeStore;
   log: NightLog;
@@ -191,12 +379,14 @@ export async function runNight({
   runsDir: string;
   now?: () => Date;
   runScoutFn?: typeof runScout;
+  config?: FlakewardenConfig;
 }) {
-  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn });
+  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config });
   const tools = new ToolRegistry();
   tools.register(toolsDefs.prepare);
   tools.register(toolsDefs.scout);
   tools.register(toolsDefs.triage);
+  tools.register(toolsDefs.fix);
   tools.register(toolsDefs.report);
 
   const providers = new ProviderRegistry();

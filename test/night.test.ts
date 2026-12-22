@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { openStore } from "../src/state/store.ts";
 import { NightLog } from "../src/log/night-log.ts";
-import { runNight } from "../src/workflow/night.ts";
+import { runNight, createNightTools } from "../src/workflow/night.ts";
+import type { Diagnosis } from "../src/diagnose/diagnose.ts";
 
 function gitRepo(dir: string) {
   writeFileSync(path.join(dir, "file.txt"), "x\n");
@@ -47,3 +48,255 @@ test("a night runs every step and writes the morning report", async () => {
   assert.match(readFileSync(path.join(runsDir, "n1.log"), "utf8"), /morning report written/);
   store.close();
 });
+
+test("fix accept flow", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-fix-accept-"));
+  gitRepo(dir);
+  const worktreesDir = path.join(dir, "worktrees");
+  mkdirSync(worktreesDir, { recursive: true });
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "fix1", store });
+
+  // Create mock repo for worktree
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  const git = (...args: string[]) => execFileSync("git", ["-C", repoDir, "-c", "user.name=t", "-c", "user.email=t@localhost", ...args]);
+  git("init");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+
+  const diagnosis: Diagnosis = {
+    cause: "order-dependent",
+    polluters: ["test_module.py::test_polluter"],
+    summary: "polluter sets shared state",
+    reproCommand: "pytest test_module.py::test_polluter test_module.py::test_flaky",
+  };
+
+  let fixCalls = 0;
+  let verifyCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId: "fix1",
+    hours: 1,
+    maxRounds: 1,
+    maxFixes: 2,
+    workDir: dir,
+    runsDir,
+    runScoutFn: async () => {
+      // Insert flake inside runScoutFn like the original test
+      store.upsertFlake("fix1", "test_module.py::test_flaky", "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async () => diagnosis,
+    runFixerFn: async () => {
+      fixCalls++;
+      return { status: "completed", resultPath: path.join(runsDir, "result.json") };
+    },
+    verifyFixFn: async () => {
+      verifyCalls++;
+      return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
+    },
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(fixCalls, 1);
+  assert.equal(verifyCalls, 1);
+
+  const flake = store.getFlake("fix1", "test_module.py::test_flaky");
+  assert.equal(flake?.status, "accepted");
+
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("fix retry then accept flow", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-fix-retry-"));
+  gitRepo(dir);
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "fix2", store });
+
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  const git = (...args: string[]) => execFileSync("git", ["-C", repoDir, "-c", "user.name=t", "-c", "user.email=t@localhost", ...args]);
+  git("init");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+
+  const diagnosis: Diagnosis = {
+    cause: "timing",
+    polluters: [],
+    summary: "race condition",
+    reproCommand: "pytest test_retry.py::test_flaky",
+  };
+
+  let fixCalls = 0;
+  let verifyCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId: "fix2",
+    hours: 1,
+    maxRounds: 1,
+    maxFixes: 2,
+    workDir: dir,
+    runsDir,
+    runScoutFn: async () => {
+      store.upsertFlake("fix2", "test_retry.py::test_flaky", "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async () => diagnosis,
+    runFixerFn: async () => {
+      fixCalls++;
+      return { status: "completed", resultPath: path.join(runsDir, "result.json") };
+    },
+    verifyFixFn: async () => {
+      verifyCalls++;
+      // Fail first verify, pass second
+      if (verifyCalls === 1) {
+        return { ok: false, runs: 10, failures: 1, fullSuiteOk: false, upperBound95: 1, reasons: ["failed on run 5"] };
+      }
+      return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
+    },
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(fixCalls, 2); // Two fix attempts
+  assert.equal(verifyCalls, 2); // Two verify calls
+
+  const flake = store.getFlake("fix2", "test_retry.py::test_flaky");
+  assert.equal(flake?.status, "accepted");
+
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("fix needs-human after max attempts", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-fix-human-"));
+  gitRepo(dir);
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "fix3", store });
+
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  const git = (...args: string[]) => execFileSync("git", ["-C", repoDir, "-c", "user.name=t", "-c", "user.email=t@localhost", ...args]);
+  git("init");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+
+  const diagnosis: Diagnosis = {
+    cause: "nondeterministic",
+    polluters: [],
+    summary: "flaky assertion",
+    reproCommand: "pytest test_human.py::test_flaky",
+  };
+
+  let fixCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId: "fix3",
+    hours: 1,
+    maxRounds: 1,
+    maxFixes: 2,
+    workDir: dir,
+    runsDir,
+    runScoutFn: async () => {
+      store.upsertFlake("fix3", "test_human.py::test_flaky", "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async () => diagnosis,
+    runFixerFn: async () => {
+      fixCalls++;
+      return { status: "completed", resultPath: path.join(runsDir, "result.json") };
+    },
+    verifyFixFn: async () => {
+      return { ok: false, runs: 10, failures: 5, fullSuiteOk: false, upperBound95: 1, reasons: ["still flaky"] };
+    },
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(fixCalls, 2); // Two attempts
+
+  const flake = store.getFlake("fix3", "test_human.py::test_flaky");
+  assert.equal(flake?.status, "needs-human");
+
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("restart skips finished flakes", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-fix-skip-"));
+  gitRepo(dir);
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "fix4", store });
+
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  const git = (...args: string[]) => execFileSync("git", ["-C", repoDir, "-c", "user.name=t", "-c", "user.email=t@localhost", ...args]);
+  git("init");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+
+  const diagnosis: Diagnosis = {
+    cause: "order",
+    polluters: [],
+    summary: "state",
+    reproCommand: "pytest",
+  };
+
+  let fixCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId: "fix4",
+    hours: 1,
+    maxRounds: 1,
+    maxFixes: 2,
+    workDir: dir,
+    runsDir,
+    runScoutFn: async () => {
+      // Already accepted flake - should skip
+      store.upsertFlake("fix4", "test_already.py::test_done", "accepted");
+      // New flake to fix
+      store.upsertFlake("fix4", "test_new.py::test_todo", "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async () => diagnosis,
+    runFixerFn: async () => {
+      fixCalls++;
+      return { status: "completed", resultPath: path.join(runsDir, "result.json") };
+    },
+    verifyFixFn: async () => {
+      return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
+    },
+  });
+
+  assert.equal(result.status, "succeeded");
+  // Should only call fix for the new flake, skipping the accepted one
+  assert.equal(fixCalls, 1);
+
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+

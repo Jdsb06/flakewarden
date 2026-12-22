@@ -11,6 +11,12 @@
     "runsDir": "runs",
     "stateDir": "state"
   },
+  "fixer": {
+    "provider": "mantle",
+    "model": "zai.glm-5",
+    "timeoutSec": 900,
+    "maxAttempts": 2
+  },
   "targets": {
     "sample": {
       "repoDir": "test/fixtures/sample-repo"
