@@ -27,3 +27,5 @@ tool: shell, node --test "test/**/*.test.ts" 2>&1 | grep -E "^ℹ (tests|pass|fa
 tool: shell, node --test "test/**/*.test.ts" 2>&1 | tail -15
 tool: shell, rm -f test/debug-night.ts test/debug-night.mjs
 tool: shell, git add -A && git commit -m "fix: correct flake status transitions in fix workflow - Fix transitionFlake calls: don't assume 'diagnosed' state inside retry loop - Pass diagnoseFlakeFn, runFixerFn, verifyFixFn through runNight interface - Handle empty worktree gracefully in commitFix (no staged changes) - Add status checks before transitions to handle retry/resume scenarios All 87 tests pass (85 executed, 2 skipped). Co-Authored-By: Tirion <tirion@future-agi.com>"
+tool: shell, node --test "test/**/*.test.ts" 2>&1 | grep -E "^ℹ (tests|pass|fail)"
+tirion: completed in 8m 32s, 28 tool calls, 6 files, zai.glm-5, 2,239,049 input and 6,492 output tokens, session sess_3bcb5fde419da271

@@ -236,7 +236,7 @@ test('diagnoseFlake: integration with real Python (skipped unless FLAKEWARDEN_TE
   const diagnosis = await diagnoseFlake({
     target: { repoDir, python, pytestArgs: [], timeoutSec: 30, loadWorkers: 2 },
     nodeId: 'tests/test_order.py::test_second_asserts_empty',
-    failingRoundLog: roundLogPath,
+    failingRoundLog: (await import('node:fs')).readFileSync(roundLogPath, 'utf8'),
     workDir,
     aloneRuns: 3,
   });

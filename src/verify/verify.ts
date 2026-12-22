@@ -191,18 +191,15 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
           reasons.push(`Shuffled run ${i + 1} (seed=${seed}) timed out`);
           break;
         }
-        if (result.passed.size === 0 && result.failed.size === 0) {
-          // Empty result is acceptable for shuffled runs - may have no tests collected
-        } else if (result.failed.has(nodeId)) {
+        if (result.failed.has(nodeId)) {
           failures++;
           reasons.push(`Shuffled run ${i + 1} (seed=${seed}) failed`);
           break;
         }
-        // Victim not appearing in passed or failed = failure
-        if (!result.passed.has(nodeId) && !result.failed.has(nodeId) && result.passed.size > 0) {
-          // Only count as failure if there were tests run
+        // No report, or the victim did not run: not evidence of a pass.
+        if (!result.passed.has(nodeId)) {
           failures++;
-          reasons.push(`Shuffled run ${i + 1} (seed=${seed}) victim not found`);
+          reasons.push(`Shuffled run ${i + 1} (seed=${seed}) victim did not pass`);
           break;
         }
       } catch (e) {
@@ -227,11 +224,16 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
         timeoutSec,
       });
       
-      if (!baselineResult.timedOut && baselineResult.passed.size > 0) {
+      if (!baselineResult.timedOut) {
         baselinePassed = baselineResult.passed;
       }
-    } catch {
-      // If baseline fails, skip full suite check
+    } catch (e) {
+      reasons.push(`Baseline run failed: ${e}`);
+    }
+    // Without a baseline there is nothing to compare against.
+    if (baselinePassed.size === 0) {
+      fullSuiteOk = false;
+      reasons.push("No baseline passed tests; regressions cannot be ruled out");
     }
 
     // Run worktree once with -p no:randomly
@@ -245,7 +247,10 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
         timeoutSec,
       });
       
-      if (!worktreeDefaultResult.timedOut) {
+      if (worktreeDefaultResult.timedOut) {
+        fullSuiteOk = false;
+        reasons.push("Worktree default run timed out");
+      } else {
         worktreeDefaultPassed = worktreeDefaultResult.passed;
         worktreeDefaultFailed = worktreeDefaultResult.failed;
       }
@@ -281,7 +286,10 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
           timeoutSec,
         });
         
-        if (!worktreeShuffleResult.timedOut && worktreeShuffleResult.failed.size > 0) {
+        if (worktreeShuffleResult.timedOut || worktreeShuffleResult.passed.size === 0) {
+          fullSuiteOk = false;
+          reasons.push("Worktree shuffled run produced no result");
+        } else if (worktreeShuffleResult.failed.size > 0) {
           // Check if any failing test (except known flaky) is a regression
           for (const testId of worktreeShuffleResult.failed) {
             if (knownFlaky.includes(testId)) continue;
@@ -291,8 +299,9 @@ export async function verifyFix(deps: VerifyDeps): Promise<VerifyResult> {
             }
           }
         }
-      } catch {
-        // Shuffle failure is less severe
+      } catch (e) {
+        fullSuiteOk = false;
+        reasons.push(`Worktree shuffled run failed: ${e}`);
       }
     }
   }
