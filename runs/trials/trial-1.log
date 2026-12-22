@@ -1,0 +1,31 @@
+2026-12-22T22:34:30+05:30 [night] night started: trial-1 target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/work/knack commit=52f769a135a2c18326e025f510c031c99dfc5f69
+2026-12-22T22:34:31+05:30 [scout] round 1 [shuffle] seed=127661908 passed=243 failed=2 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:31+05:30 [scout] round 2 [shuffle] seed=1357807883 passed=245 failed=0 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:31+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired failed 1/2 runs
+2026-12-22T22:34:31+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired failed 1/2 runs
+2026-12-22T22:34:32+05:30 [scout] round 3 [load] seed=442416786 passed=242 failed=3 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:32+05:30 [scout] NEW FLAKE tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path failed 1/3 runs
+2026-12-22T22:34:32+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_extra_params failed 1/3 runs
+2026-12-22T22:34:32+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_missing_params failed 1/3 runs
+2026-12-22T22:34:33+05:30 [scout] round 4 [shuffle] seed=1376440290 passed=245 failed=0 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:33+05:30 [scout] round 5 [shuffle] seed=896479489 passed=245 failed=0 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:34+05:30 [scout] round 6 [load] seed=1576411060 passed=245 failed=0 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:35+05:30 [scout] round 7 [shuffle] seed=222333473 passed=244 failed=1 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:35+05:30 [scout] NEW FLAKE tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg failed 1/7 runs
+2026-12-22T22:34:35+05:30 [scout] round 8 [shuffle] seed=163220957 passed=242 failed=3 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:36+05:30 [scout] round 9 [load] seed=1737375439 passed=239 failed=6 error=0 skipped=0 in 0.7s
+2026-12-22T22:34:36+05:30 [scout] scout finished: rounds=9 flaky=6
+2026-12-22T22:34:36+05:30 [triage] selected 2: tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg, tests/test_help.py::TestHelp::test_help_extra_params
+2026-12-22T22:34:36+05:30 [fix] processing 2 flake(s)
+2026-12-22T22:34:41+05:30 [fix] diagnosed tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path: order-dependent
+2026-12-22T22:34:41+05:30 [fix] attempt 1/2 for tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+2026-12-22T22:34:41+05:30 [fix] attempt 2/2 for tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+2026-12-22T22:34:42+05:30 [fix] finalizing tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path: current status is fixing, transitioning to needs-human
+2026-12-22T22:34:42+05:30 [fix] needs-human: tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+2026-12-22T22:34:46+05:30 [fix] diagnosed tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg: order-dependent
+2026-12-22T22:34:46+05:30 [fix] attempt 1/2 for tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:34:47+05:30 [fix] attempt 2/2 for tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:34:47+05:30 [fix] finalizing tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg: current status is fixing, transitioning to needs-human
+2026-12-22T22:34:47+05:30 [fix] needs-human: tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:34:47+05:30 [fix] finished: 0 accepted, 2 need human
+2026-12-22T22:34:47+05:30 [report] morning report written: runs/trial-1-morning-report.md

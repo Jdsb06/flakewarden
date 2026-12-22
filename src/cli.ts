@@ -44,7 +44,7 @@ async function main() {
   const resolvedNightId = nightId || todayId();
   const stateDir = config.paths.stateDir;
   const dbPath = path.join(stateDir, "flakewarden.db");
-  const runsDir = config.paths.runsDir;
+  const runsDir = path.resolve(config.paths.runsDir);
   // Absolute: pytest runs inside the target repo and writes its report here.
   const workDir = path.resolve(stateDir, "work", resolvedNightId);
   const selected = targets[target];

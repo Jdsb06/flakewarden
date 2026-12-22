@@ -122,14 +122,14 @@ export function createNightTools(deps: NightToolsDeps) {
     inputSchema: { nightId: "string", maxFixes: "string" },
     execute: async ({ nightId, maxFixes }: { nightId: string; maxFixes: string | number }) => {
       const limit = Number(maxFixes);
-      const selectedFlakes = store.listFlakes(nightId).filter(f => 
-        f.status === "confirmed" || 
-        f.status === "diagnosed" ||
-        f.status === "diagnosing" ||
-        f.status === "fixing" ||
-        f.status === "verifying"
-      );
-      const toFix = selectedFlakes.slice(0, limit);
+      // Same ranking as triage. It is computed from the Scout's rounds, so a restart
+      // picks the same flakes, and the finished ones are skipped.
+      const open = new Set(["confirmed", "diagnosing", "diagnosed", "fixing", "verifying"]);
+      const rate = new Map(store.flakyCandidates(nightId).map((c) => [c.nodeId, c.failures / c.runs]));
+      const toFix = store.listFlakes(nightId)
+        .sort((x, y) => (rate.get(y.node_id) ?? 0) - (rate.get(x.node_id) ?? 0))
+        .slice(0, limit)
+        .filter((flake) => open.has(flake.status));
       log.log("fix", `processing ${toFix.length} flake(s)`);
 
       const fixerConfig = capturedDeps.config?.fixer ?? {};
@@ -140,7 +140,8 @@ export function createNightTools(deps: NightToolsDeps) {
       const model = fixerConfig.model;
 
       const results: Array<{ nodeId: string; status: string; attempts: number; reason?: string }> = [];
-      const logDir = path.join(runsDir, nightId, "fix-logs");
+      // Absolute: Tirion runs inside the fix worktree.
+      const logDir = path.resolve(runsDir, nightId, "fix-logs");
       fs.mkdirSync(logDir, { recursive: true });
 
       // Collect all flaky candidate node ids for knownFlaky
