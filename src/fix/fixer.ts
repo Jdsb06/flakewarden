@@ -24,6 +24,12 @@ export interface FixerDeps {
   timeoutSec: number;
   logDir: string;
   attempt: number;
+  investigation?: {
+    rootCause: string;
+    evidence: string[];
+    suggestedFix: string;
+    confidence: string;
+  };
   runCommandFn?: (opts: {
     cmd: string;
     args: string[];
@@ -52,6 +58,7 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
     timeoutSec,
     logDir,
     attempt,
+    investigation,
     runCommandFn,
   } = deps;
 
@@ -63,7 +70,7 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
 
   // Write prompt file
   const promptPath = path.join(logDir, `fix-${slug}-${attempt}.prompt.md`);
-  const promptContent = formatPrompt(nodeId, diagnosis, worktreeDir, feedback);
+  const promptContent = formatPrompt(nodeId, diagnosis, worktreeDir, feedback, investigation);
   fs.writeFileSync(promptPath, promptContent, "utf-8");
 
   // Result json path
@@ -206,7 +213,8 @@ function formatPrompt(
   nodeId: string,
   diagnosis: Diagnosis,
   worktreeDir: string,
-  feedback?: string
+  feedback?: string,
+  investigation?: { rootCause: string; evidence: string[]; suggestedFix: string; confidence: string }
 ): string {
   const lines: string[] = [];
 
@@ -234,6 +242,20 @@ function formatPrompt(
   if (feedback) {
     lines.push("## Previous attempt feedback");
     lines.push(feedback);
+    lines.push("");
+  }
+
+  if (investigation) {
+    lines.push("## Investigator's hypothesis (check it before relying on it)");
+    lines.push(`- **Root cause**: ${investigation.rootCause}`);
+    lines.push(`- **Confidence**: ${investigation.confidence}`);
+    if (investigation.evidence.length > 0) {
+      lines.push("- **Evidence**:");
+      for (const e of investigation.evidence) {
+        lines.push(`  - \`${e}\``);
+      }
+    }
+    lines.push(`- **Suggested fix**: ${investigation.suggestedFix}`);
     lines.push("");
   }
 

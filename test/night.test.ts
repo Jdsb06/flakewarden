@@ -8,6 +8,7 @@ import { openStore } from "../src/state/store.ts";
 import { NightLog } from "../src/log/night-log.ts";
 import { runNight, createNightTools } from "../src/workflow/night.ts";
 import type { Diagnosis } from "../src/diagnose/diagnose.ts";
+import type { Investigation } from "../src/agents/investigator.ts";
 
 function gitRepo(dir: string) {
   writeFileSync(path.join(dir, "file.txt"), "x\n");
@@ -474,6 +475,192 @@ test("a fixer that touches the original checkout stops the fixing", async () => 
   assert.equal(verifyCalls, 0);
   const statuses = ids.map((id) => store.getFlake("escape1", id)?.status).sort();
   assert.deepEqual(statuses, ["confirmed", "needs-human"]);
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("night with investigator records it in the report", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-inv-report-"));
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  const git = (...args: string[]) => execFileSync("git", ["-C", repoDir, "-c", "user.name=t", "-c", "user.email=t@localhost", ...args]);
+  git("init");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "inv1", store });
+  const id = "test_inv.py::test_flaky";
+
+  const diagnosis: Diagnosis = {
+    nodeId: id,
+    cause: "order-dependent",
+    polluters: ["test_inv.py::test_polluter"],
+    summary: "polluter sets shared state",
+    reproCommand: "pytest test_inv.py::test_polluter test_inv.py::test_flaky",
+    evidence: {
+      aloneRuns: 5,
+      aloneFailures: 0,
+      prefixRuns: 1,
+      prefixFailures: 1,
+      loadRuns: 0,
+      loadFailures: 0,
+    },
+  };
+
+  const investigationResult: Investigation = {
+    rootCause: "Global variable X leaks state between tests",
+    evidence: ["test_inv.py:10"],
+    suggestedFix: "Reset X in a pytest fixture",
+    confidence: "high",
+    experiments: 2,
+  };
+
+  let investigateCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId: "inv1",
+    hours: 0.001,
+    maxRounds: 1,
+    maxFixes: 1,
+    workDir: dir,
+    runsDir,
+    config: {
+      sonar: { organization: "test", projectKey: "test", region: "eu" },
+      omega: { model: "test-model" },
+      paths: { runsDir, stateDir: dir },
+      investigator: {
+        baseUrl: "https://example.com",
+        apiKeyEnv: "TEST_INV_KEY",
+        model: "test-model",
+      },
+    },
+    runScoutFn: async () => {
+      store.upsertFlake("inv1", id, "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async () => diagnosis,
+    investigateFn: async () => {
+      investigateCalls++;
+      return investigationResult;
+    },
+    runFixerFn: async () => {
+      writeFileSync(path.join(repoDir, "file.txt"), "fixed");
+      return { status: "completed" as const, resultPath: path.join(dir, "result.json") };
+    },
+    verifyFixFn: async () => ({ ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] }),
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(investigateCalls, 1);
+
+  // Check the report contains the "Why they were flaky" section
+  const report = readFileSync(path.join(runsDir, "inv1-morning-report.md"), "utf-8");
+  assert.ok(report.includes("Why they were flaky"), "report should have 'Why they were flaky' section");
+  assert.ok(report.includes("Global variable X"), "report should contain root cause");
+  assert.ok(report.includes("high"), "report should contain confidence");
+
+  // Check investigation was checkpointed
+  const checkpoint = store.loadCheckpoint<Investigation>(`investigate:inv1:${id}`);
+  assert.deepEqual(checkpoint?.rootCause, investigationResult.rootCause);
+
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("investigator does not run twice after restart", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-inv-restart-"));
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  const git = (...args: string[]) => execFileSync("git", ["-C", repoDir, "-c", "user.name=t", "-c", "user.email=t@localhost", ...args]);
+  git("init");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const id = "test_restart.py::test_flaky";
+
+  const diagnosis: Diagnosis = {
+    nodeId: id,
+    cause: "order-dependent",
+    polluters: [],
+    summary: "s",
+    reproCommand: "pytest",
+    evidence: {
+      aloneRuns: 1, aloneFailures: 0, prefixRuns: 1, prefixFailures: 1, loadRuns: 0, loadFailures: 0,
+    },
+  };
+
+  const investigationResult: Investigation = {
+    rootCause: "test root cause",
+    evidence: [],
+    suggestedFix: "fix it",
+    confidence: "medium",
+    experiments: 1,
+  };
+
+  let investigateCalls = 0;
+  let crash = true;
+
+  const night = () =>
+    runNight({
+      store,
+      log: new NightLog({ runsDir, nightId: "restart1", store }),
+      target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+      nightId: "restart1",
+      hours: 0.001,
+      maxRounds: 1,
+      maxFixes: 1,
+      workDir: dir,
+      runsDir,
+      config: {
+        sonar: { organization: "test", projectKey: "test", region: "eu" },
+        omega: { model: "test-model" },
+        paths: { runsDir, stateDir: dir },
+        investigator: {
+          baseUrl: "https://example.com",
+          apiKeyEnv: "TEST_INV_KEY",
+          model: "test-model",
+        },
+      },
+      runScoutFn: async () => {
+        store.upsertFlake("restart1", id, "confirmed");
+        return { roundsRun: 1, candidates: [] };
+      },
+      diagnoseFlakeFn: async () => diagnosis,
+      investigateFn: async () => {
+        investigateCalls++;
+        return investigationResult;
+      },
+      runFixerFn: async () => {
+        if (crash) throw new Error("power cut");
+        writeFileSync(path.join(repoDir, "file.txt"), "fixed");
+        return { status: "completed" as const, resultPath: path.join(dir, "result.json") };
+      },
+      verifyFixFn: async () => ({ ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] }),
+      runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
+    });
+
+  const first = await night();
+  assert.notEqual(first.status, "succeeded");
+  assert.equal(investigateCalls, 1);
+
+  crash = false;
+  investigateCalls = 0;
+  const second = await night();
+
+  assert.equal(second.status, "succeeded");
+  // Investigator should NOT run again after restart - checkpoint should be used
+  assert.equal(investigateCalls, 0);
+
   store.close();
   rmSync(dir, { recursive: true, force: true });
 });

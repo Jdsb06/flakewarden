@@ -27,6 +27,8 @@ import { reviewFix, type ReviewerResult } from "../agents/reviewer.ts";
 import { analyzeFix, type AnalyzeFixResult } from "../verify/sonar.ts";
 import { runSoak, type SoakResult } from "../verify/soak.ts";
 import type { FlakewardenConfig } from "../config.ts";
+import { investigate, type Investigation } from "../agents/investigator.ts";
+import { rememberFix } from "../agents/memory.ts";
 
 export interface NightToolsDeps {
   store: FlakeStore;
@@ -43,6 +45,7 @@ export interface NightToolsDeps {
   reviewFixFn?: typeof reviewFix;
   analyzeFixFn?: typeof analyzeFix;
   runSoakFn?: typeof runSoak;
+  investigateFn?: typeof investigate;
   waitFn?: (ms: number) => Promise<void>;
 }
 
@@ -302,30 +305,82 @@ export function createNightTools(deps: NightToolsDeps) {
             });
             
             if (preVerifyResult.ok) {
-              // Find the accepted fix that covers this flake
-              const coveringFix = store.listFlakes(nightId).find(
+              // The changes made so far; with more than one, any of them may be the cure.
+              const direct = store.listFlakes(nightId).filter(
                 f => f.status === "accepted" && !JSON.parse(f.evidence_json ?? "{}").coveredBy
               );
-              
+              const coveredBy = direct.map((f) => f.node_id).join(", ");
+              const coveringEvidence = direct.length === 1 ? JSON.parse(direct[0].evidence_json ?? "{}") : {};
+              const coveringInvestigation = coveringEvidence.investigation as Investigation | undefined;
+
               store.transitionFlake(nightId, nodeId, store.getFlake(nightId, nodeId)!.status, "accepted", {
                 attempts: 0,
                 evidence_json: JSON.stringify({
-                  coveredBy: coveringFix?.node_id,
+                  coveredBy,
                   preVerification: {
                     runs: preVerifyResult.runs,
                     failures: preVerifyResult.failures,
                     fullSuiteOk: preVerifyResult.fullSuiteOk,
                   },
+                  investigation: coveringInvestigation,
                 }),
               });
-              log.log("fix", `already fixed by change for ${coveringFix?.node_id ?? "unknown"}`);
+              log.log("fix", `already fixed by change for ${coveredBy || "unknown"}`);
               results.push({ nodeId, status: "accepted", attempts: 0, reason: "already fixed by night branch" });
               fixAccepted = true;
+              
+              // Remember that this was already fixed (task 09b)
+              // Use the covering fix's investigation if available
+              if (coveringInvestigation) {
+                try {
+                  await rememberFix(capturedDeps.config?.paths.stateDir ?? "state", {
+                    target: target.repoDir,
+                    nodeId,
+                    nightId,
+                    cause: diagnosis.cause,
+                    polluters: diagnosis.polluters,
+                    rootCause: coveringInvestigation.rootCause,
+                    files: coveringInvestigation.evidence.map(e => e.split(":")[0]),
+                  });
+                } catch (e) {
+                  log.log("fix", `failed to remember fix: ${e}`);
+                }
+              }
             } else {
               log.log("fix", `pre-verification failed, proceeding to fix: ${preVerifyResult.reasons.join(", ")}`);
             }
           } catch (e) {
             log.log("fix", `pre-verification error: ${e}`);
+          }
+        }
+
+        // Investigate before first Tirion attempt (task 09)
+        let investigationResult: Investigation | undefined;
+        const investigateCheckpointKey = `investigate:${nightId}:${nodeId}`;
+        const existingInvestigation = store.loadCheckpoint<Investigation>(investigateCheckpointKey);
+        if (existingInvestigation) {
+          investigationResult = existingInvestigation;
+          log.log("investigate", `resuming with existing investigation for ${nodeId}`);
+        } else if (!fixAccepted && attempt < maxAttempts && capturedDeps.config?.investigator) {
+          try {
+            log.log("investigate", `investigating ${nodeId}`);
+            investigationResult = await (capturedDeps.investigateFn ?? investigate)({
+              provider: capturedDeps.config.investigator,
+              nodeId,
+              diagnosis,
+              worktreeDir: worktree.dir,
+              pythonPath: target.python,
+              stateDir: capturedDeps.config?.paths.stateDir ?? "state",
+              target: target.repoDir,
+            });
+            if (investigationResult) {
+              log.log("investigate", `experiments=${investigationResult.experiments} root cause: ${investigationResult.rootCause.slice(0, 100)}`);
+              store.saveCheckpoint(investigateCheckpointKey, investigationResult);
+            } else {
+              log.log("investigate", `no result`);
+            }
+          } catch (e) {
+            log.log("investigate", `error: ${e}`);
           }
         }
 
@@ -359,6 +414,7 @@ export function createNightTools(deps: NightToolsDeps) {
             timeoutSec,
             logDir,
             attempt,
+            investigation: investigationResult,
           });
 
           if (checkoutState(target.repoDir) !== checkoutBefore) {
@@ -565,6 +621,7 @@ export function createNightTools(deps: NightToolsDeps) {
               branch: verifyResult.branch,
               review: reviewResult,
               sonar: sonarReport,
+              investigation: investigationResult,
             };
 
             store.transitionFlake(nightId, nodeId, "verifying", "accepted", {
@@ -573,6 +630,23 @@ export function createNightTools(deps: NightToolsDeps) {
             });
             log.log("fix", `accepted fix for ${nodeId}`);
             results.push({ nodeId, status: "accepted", attempts: attempt });
+            
+            // Remember this fix for future nights (task 09)
+            if (investigationResult) {
+              try {
+                await rememberFix(capturedDeps.config?.paths.stateDir ?? "state", {
+                  target: target.repoDir,
+                  nodeId,
+                  nightId,
+                  cause: diagnosis.cause,
+                  polluters: diagnosis.polluters,
+                  rootCause: investigationResult.rootCause,
+                  files: investigationResult.evidence.map(e => e.split(":")[0]),
+                });
+              } catch (e) {
+                log.log("fix", `failed to remember fix: ${e}`);
+              }
+            }
           } else {
             lastFeedback = `Verification failed: ${verifyResult.reasons.join(", ")}`;
             lastSessionId = fixResult.sessionId;
@@ -729,6 +803,44 @@ export function createNightTools(deps: NightToolsDeps) {
         group("New failures the Scout never saw", (id) => !fixedIds.has(id) && !flakyIds.has(id)),
       ].join("\n\n");
 
+      // Build "Why they were flaky" section (task 09b)
+      const whySection: string[] = [];
+      const investigateCheckpointKey = (nodeId: string) => `investigate:${nightId}:${nodeId}`;
+      for (const f of flakes) {
+        if (f.status === "accepted" || f.status === "needs-human") {
+          // Check if this flake was covered by another fix
+          const evidence = f.evidence_json ? JSON.parse(f.evidence_json) : {};
+          const coveredBy = evidence.coveredBy;
+          
+          if (coveredBy) {
+            whySection.push(`### \`${f.node_id}\``);
+            whySection.push(`- Cured by the change for \`${coveredBy}\`; not investigated separately.`);
+            whySection.push("");
+          } else {
+            // Get investigation from checkpoint or evidence_json
+            let inv = store.loadCheckpoint<Investigation>(investigateCheckpointKey(f.node_id));
+            if (!inv && evidence.investigation) {
+              inv = evidence.investigation as Investigation;
+            }
+            if (inv) {
+              whySection.push(`### \`${f.node_id}\``);
+              whySection.push(`- **Root cause**: ${inv.rootCause}`);
+              whySection.push(`- **Confidence**: ${inv.confidence}`);
+              if (inv.evidence.length > 0) {
+                whySection.push("- **Evidence**:");
+                for (const e of inv.evidence) {
+                  whySection.push(`  - \`${e}\``);
+                }
+              }
+              whySection.push("");
+            }
+          }
+        }
+      }
+      const whyMarkdown = whySection.length > 0
+        ? `## Why they were flaky\n\n${whySection.join("\n")}`
+        : "";
+
       const markdown = `# Morning Report: ${nightId}
 
 - **Target**: ${night?.target ?? "unknown"}
@@ -746,6 +858,7 @@ export function createNightTools(deps: NightToolsDeps) {
 |---|---|---|---|---|
 ${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - | - |"}
 
+${whyMarkdown}
 ## Soak until morning
 
 ${soakSection}
@@ -834,6 +947,7 @@ export async function runNight({
   reviewFixFn,
   analyzeFixFn,
   runSoakFn,
+  investigateFn,
   waitFn,
 }: {
   store: FlakeStore;
@@ -854,9 +968,10 @@ export async function runNight({
   reviewFixFn?: typeof reviewFix;
   analyzeFixFn?: typeof analyzeFix;
   runSoakFn?: typeof runSoak;
+  investigateFn?: typeof investigate;
   waitFn?: (ms: number) => Promise<void>;
 }) {
-  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config, diagnoseFlakeFn, runFixerFn, verifyFixFn, reviewFixFn, analyzeFixFn, runSoakFn, waitFn });
+  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config, diagnoseFlakeFn, runFixerFn, verifyFixFn, reviewFixFn, analyzeFixFn, runSoakFn, investigateFn, waitFn });
   const tools = new ToolRegistry();
   tools.register(toolsDefs.prepare);
   tools.register(toolsDefs.scout);

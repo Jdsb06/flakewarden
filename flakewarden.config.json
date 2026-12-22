@@ -26,9 +26,19 @@
       "python": "work/knack/.venv/bin/python",
       "loadWorkers": 2,
       "sonarProjectKey": "Jdsb06_flakewarden-knack"
+    },
+    "pdir2": {
+      "repoDir": "work/pdir2",
+      "python": "work/pdir2/.venv/bin/python",
+      "loadWorkers": 2
     }
   },
   "reviewer": {
+    "baseUrl": "https://bedrock-mantle.us-east-1.api.aws/v1",
+    "apiKeyEnv": "AWS_BEARER_TOKEN_BEDROCK",
+    "model": "zai.glm-5"
+  },
+  "investigator": {
     "baseUrl": "https://bedrock-mantle.us-east-1.api.aws/v1",
     "apiKeyEnv": "AWS_BEARER_TOKEN_BEDROCK",
     "model": "zai.glm-5"

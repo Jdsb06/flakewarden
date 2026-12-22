@@ -16,6 +16,11 @@ interface RawConfig {
     apiKeyEnv?: string;
     model?: string;
   };
+  investigator?: {
+    baseUrl?: string;
+    apiKeyEnv?: string;
+    model?: string;
+  };
   targets?: Record<string, {
     repoDir: string;
     python?: string;
@@ -38,6 +43,11 @@ export interface FlakewardenConfig {
     maxAttempts?: number;
   };
   reviewer?: {
+    baseUrl?: string;
+    apiKeyEnv?: string;
+    model?: string;
+  };
+  investigator?: {
     baseUrl?: string;
     apiKeyEnv?: string;
     model?: string;
@@ -110,6 +120,13 @@ export function loadConfig(path = "flakewarden.config.json"): FlakewardenConfig 
           baseUrl: parsed.reviewer.baseUrl,
           apiKeyEnv: parsed.reviewer.apiKeyEnv,
           model: parsed.reviewer.model,
+        }
+      : undefined,
+    investigator: parsed.investigator
+      ? {
+          baseUrl: parsed.investigator.baseUrl,
+          apiKeyEnv: parsed.investigator.apiKeyEnv,
+          model: parsed.investigator.model,
         }
       : undefined,
     targets: parsed.targets || {},
