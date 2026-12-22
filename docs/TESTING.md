@@ -39,5 +39,6 @@ FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
 
 | `runs/trials/pdir2-1` | second project: 1 of 4 fixed. The other 3 were correct fixes that the diff guard wrongly refused (fixed, with a test) |
 | `runs/trials/pdir2-2` | same project after the fix: 6 of 6 fixed on the first attempt; memory recalled |
+| `runs/trials/pdir2-plug` | `kill -9` of the night and Tirion mid-fix, then the same command: the finished fix was skipped and the investigation reused; 3 of 3 selected tests fixed (the review agent rejected the first try at one), 607 soak runs without a failure |
 
 Each failed trial led to a fix and, where possible, a test.

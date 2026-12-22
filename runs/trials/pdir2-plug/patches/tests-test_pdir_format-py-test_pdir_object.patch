@@ -1,0 +1,26 @@
+From 9503a0f2b708e1858e8b8119126ab5d262abcdf8 Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Wed, 23 Dec 2026 03:01:43 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_pdir_format.py::test_pdir_object
+
+---
+ tests/test_pdir_format.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/test_pdir_format.py b/tests/test_pdir_format.py
+index e8e5cef..8a1de7c 100644
+--- a/tests/test_pdir_format.py
++++ b/tests/test_pdir_format.py
+@@ -59,7 +59,7 @@ def test_pdir_module(fake_tty, clean_cached_modules):
+     del m
+ 
+ 
+-def test_pdir_object(fake_tty):
++def test_pdir_object(fake_tty, clean_cached_modules):
+     import pdir
+ 
+     class T:
+-- 
+2.53.0
+

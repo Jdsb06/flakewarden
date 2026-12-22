@@ -1,0 +1,36 @@
+From 8cb0e749e5e9b67278d768c630a20c00320c8f32 Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Wed, 23 Dec 2026 02:54:07 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_pdir_format.py::test_dir_without_argument
+
+---
+ tests/test_pdir_format.py | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/tests/test_pdir_format.py b/tests/test_pdir_format.py
+index 1796347..a41072d 100644
+--- a/tests/test_pdir_format.py
++++ b/tests/test_pdir_format.py
+@@ -132,7 +132,9 @@ def test_pdir_object(fake_tty):
+     assert repr(result) == expected
+ 
+ 
+-def test_dir_without_argument(fake_tty):
++def test_dir_without_argument(fake_tty, clean_cached_modules):
++    # Fixture ensures pdir module cache is cleared before test runs
++    # clean_cached_modules is intentionally not used in assertion
+     import pdir
+ 
+     a = 1
+@@ -148,6 +150,7 @@ def test_dir_without_argument(fake_tty):
+             '\x1b[0;33mproperty:\x1b[0m',
+             (
+                 '    \x1b[0;36ma\x1b[0m\x1b[1;30m, \x1b[0m\x1b[0;36mb\x1b[0m'
++                '\x1b[1;30m, \x1b[0m\x1b[0;36mclean_cached_modules\x1b[0m'
+                 '\x1b[1;30m, \x1b[0m\x1b[0;36mfake_tty\x1b[0m'
+             ),
+             '\x1b[0;33mclass:\x1b[0m',
+-- 
+2.53.0
+

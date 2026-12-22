@@ -1,0 +1,34 @@
+2026-12-23T02:43:31+05:30 start: node src/cli.ts night --target pdir2 --night-id pdir2-plug --hours 0.4 --max-rounds 30 --max-fixes 3  (code at 2196630)
+2026-12-23T02:55:05+05:30 log before the kill:
+2026-12-23T02:54:07+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:54:11+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:54:11+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:54:11+05:30 [investigate] investigating tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:54:44+05:30 [investigate] experiments=2 recalled=1 root cause: The test `test_env_disable_color_even_config_set` (polluter) sets the `PDIR2_NOCOLOR` environment va
+2026-12-23T02:54:44+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:55:05+05:30 scripts/pull-the-plug.sh pdir2-plug
+killing: 1145257 1154147 1154164 1154381 1154386 
+    PID COMMAND
+1145257 node src/cli.ts night --target pdir2 --night-id pdir2-plug --hours 0.4 --max-rounds 30 --max-fixes 3
+1154147 tirion --prompt @/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso/runs/pdir2-plug/fix-logs/fix-tests-test_pdir_forma
+1154164 /proc/self/exe __tirion_telemetry_sender /home/jdsb/.tirion/telemetry/telemetry.db 1154147-1797974684668798706
+1154381 /usr/bin/systemd-inhibit --what=idle:sleep --who=tirion --why=Active Tirion work --mode=block cat
+1154386 cat
+2026-12-23T02:55:08+05:30 processes left for this night: 0
+2026-12-23T02:55:08+05:30 restart, same command
+2026-12-23T03:07:33+05:30 finished: night finished: pdir2-plug succeeded
+2026-12-23T03:07:33+05:30 log lines after the restart:
+2026-12-23T02:55:09+05:30 [fix] processing 2 flake(s)
+2026-12-23T02:55:09+05:30 [fix] resuming tests/test_pdir_format.py::test_pdir_module from attempt 0
+2026-12-23T02:55:09+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:55:09+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:55:09+05:30 [investigate] resuming with existing investigation for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:55:09+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:58:15+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:58:29+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:58:29+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_pdir_module onto night branch
+2026-12-23T02:58:29+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:58:34+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:58:34+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:58:34+05:30 [investigate] investigating tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:59:08+05:30 [investigate] experiments=2 recalled=2 root cause: The test `test_env_disable_color_even_config_set` (polluter) sets the `PDIR2_NOCOLOR` environment va

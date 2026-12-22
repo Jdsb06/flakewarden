@@ -1,0 +1,102 @@
+2026-12-23T02:43:32+05:30 [night] night started: pdir2-plug target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso/work/pdir2 commit=f14b57ff6efa72f2fd5ae5ac440cd97dca42efb0
+2026-12-23T02:43:33+05:30 [scout] round 1 [shuffle] seed=575689983 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:33+05:30 [scout] round 2 [shuffle] seed=1192338326 passed=41 failed=4 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:33+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_dir_without_argument failed 1/2 runs
+2026-12-23T02:43:33+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_pdir_module failed 1/2 runs
+2026-12-23T02:43:33+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_pdir_object failed 1/2 runs
+2026-12-23T02:43:33+05:30 [scout] NEW FLAKE tests/test_pdir_format.py::test_slots failed 1/2 runs
+2026-12-23T02:43:34+05:30 [scout] round 3 [load] seed=111845713 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:34+05:30 [scout] round 4 [shuffle] seed=1023254418 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:43:34+05:30 [scout] round 5 [shuffle] seed=1544714418 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:35+05:30 [scout] round 6 [load] seed=598725864 passed=41 failed=4 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:35+05:30 [scout] round 7 [shuffle] seed=1441720412 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:36+05:30 [scout] round 8 [shuffle] seed=151081105 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:36+05:30 [scout] round 9 [load] seed=141616162 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:43:36+05:30 [scout] round 10 [shuffle] seed=432112716 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:37+05:30 [scout] round 11 [shuffle] seed=934724892 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:37+05:30 [scout] round 12 [load] seed=1872268465 passed=45 failed=0 error=0 skipped=1 in 0.5s
+2026-12-23T02:43:38+05:30 [scout] round 13 [shuffle] seed=1777521631 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:38+05:30 [scout] round 14 [shuffle] seed=353893446 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:39+05:30 [scout] round 15 [load] seed=1963413370 passed=41 failed=4 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:39+05:30 [scout] round 16 [shuffle] seed=383740328 passed=41 failed=4 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:39+05:30 [scout] round 17 [shuffle] seed=2078772714 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:40+05:30 [scout] round 18 [load] seed=748903714 passed=39 failed=6 error=0 skipped=1 in 0.5s
+2026-12-23T02:43:40+05:30 [scout] NEW FLAKE tests/test_search.py::test_search_with_argument failed 1/18 runs
+2026-12-23T02:43:40+05:30 [scout] NEW FLAKE tests/test_search.py::test_search_without_argument failed 1/18 runs
+2026-12-23T02:43:40+05:30 [scout] round 19 [shuffle] seed=964736318 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:40+05:30 [scout] round 20 [shuffle] seed=932334873 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:41+05:30 [scout] round 21 [load] seed=1005892557 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:41+05:30 [scout] round 22 [shuffle] seed=39707508 passed=39 failed=6 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:41+05:30 [scout] round 23 [shuffle] seed=347208222 passed=41 failed=4 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:42+05:30 [scout] round 24 [load] seed=102159179 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:42+05:30 [scout] round 25 [shuffle] seed=1787521008 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:43+05:30 [scout] round 26 [shuffle] seed=1192553046 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:43+05:30 [scout] round 27 [load] seed=1511635576 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:43+05:30 [scout] round 28 [shuffle] seed=376879271 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:44+05:30 [scout] round 29 [shuffle] seed=268530913 passed=45 failed=0 error=0 skipped=1 in 0.3s
+2026-12-23T02:43:44+05:30 [scout] round 30 [load] seed=992943088 passed=45 failed=0 error=0 skipped=1 in 0.4s
+2026-12-23T02:43:44+05:30 [scout] scout finished: rounds=30 flaky=6
+2026-12-23T02:43:44+05:30 [triage] selected 3: tests/test_pdir_format.py::test_dir_without_argument, tests/test_pdir_format.py::test_pdir_module, tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:43:44+05:30 [fix] processing 3 flake(s)
+2026-12-23T02:43:44+05:30 [fix] created night branch flakewarden/night-pdir2-plug
+2026-12-23T02:43:44+05:30 [fix] created night worktree at /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso/state/work/pdir2-plug/worktrees/night
+2026-12-23T02:43:48+05:30 [fix] diagnosed tests/test_pdir_format.py::test_dir_without_argument: order-dependent
+2026-12-23T02:43:48+05:30 [investigate] investigating tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:44:30+05:30 [investigate] experiments=4 recalled=0 root cause: The test `test_env_disable_color_even_config_set` (polluter) sets the `PDIR2_NOCOLOR` environment va
+2026-12-23T02:44:30+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:49:40+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:49:53+05:30 [fix] reviewer verdict: reject
+2026-12-23T02:49:53+05:30 [fix] rejected: Review rejected: The fix clears module cache using exec() with hardcoded string manipulation, which is a workaround that hides the root cause rather than fixing it; The root cause is shared state (module-level color settings) leaking between tests, but the fix addresses it by forcing module re-impor
+2026-12-23T02:49:53+05:30 [fix] attempt 2/2 for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:53:49+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:54:07+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:54:07+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_dir_without_argument onto night branch
+2026-12-23T02:54:07+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_dir_without_argument
+2026-12-23T02:54:11+05:30 [fix] diagnosed tests/test_pdir_format.py::test_pdir_module: order-dependent
+2026-12-23T02:54:11+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:54:11+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:54:11+05:30 [investigate] investigating tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:54:44+05:30 [investigate] experiments=2 recalled=1 root cause: The test `test_env_disable_color_even_config_set` (polluter) sets the `PDIR2_NOCOLOR` environment va
+2026-12-23T02:54:44+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:55:09+05:30 [fix] processing 2 flake(s)
+2026-12-23T02:55:09+05:30 [fix] resuming tests/test_pdir_format.py::test_pdir_module from attempt 0
+2026-12-23T02:55:09+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:55:09+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:55:09+05:30 [investigate] resuming with existing investigation for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:55:09+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:58:15+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:58:29+05:30 [fix] reviewer verdict: approve
+2026-12-23T02:58:29+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_pdir_module onto night branch
+2026-12-23T02:58:29+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_pdir_module
+2026-12-23T02:58:34+05:30 [fix] diagnosed tests/test_pdir_format.py::test_pdir_object: order-dependent
+2026-12-23T02:58:34+05:30 [fix] checking whether an accepted fix already cures tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:58:34+05:30 [fix] pre-verification failed, proceeding to fix: Run 1 (reproducing order) failed
+2026-12-23T02:58:34+05:30 [investigate] investigating tests/test_pdir_format.py::test_pdir_object
+2026-12-23T02:59:08+05:30 [investigate] experiments=2 recalled=2 root cause: The test `test_env_disable_color_even_config_set` (polluter) sets the `PDIR2_NOCOLOR` environment va
+2026-12-23T02:59:08+05:30 [fix] attempt 1/2 for tests/test_pdir_format.py::test_pdir_object
+2026-12-23T03:01:22+05:30 [fix] running reviewer for tests/test_pdir_format.py::test_pdir_object
+2026-12-23T03:01:43+05:30 [fix] reviewer verdict: approve
+2026-12-23T03:01:43+05:30 [fix] cherry-picked fix for tests/test_pdir_format.py::test_pdir_object onto night branch
+2026-12-23T03:01:43+05:30 [fix] accepted fix for tests/test_pdir_format.py::test_pdir_object
+2026-12-23T03:01:43+05:30 [fix] finished: 2 accepted, 0 need human
+2026-12-23T03:01:44+05:30 [soak] failure: tests/test_search.py::test_search_with_argument run=1 seed=1
+2026-12-23T03:01:44+05:30 [soak] failure: tests/test_search.py::test_search_without_argument run=1 seed=1
+2026-12-23T03:02:01+05:30 [soak] failure: tests/test_pdir_format.py::test_slots run=29 seed=29
+2026-12-23T03:02:44+05:30 [soak] summary: runs=100 failures=0 bound=0.0300
+2026-12-23T03:02:44+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:03:41+05:30 [soak] summary: runs=200 failures=0 bound=0.0150
+2026-12-23T03:03:41+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:04:36+05:30 [soak] summary: runs=300 failures=0 bound=0.0100
+2026-12-23T03:04:36+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:05:29+05:30 [soak] summary: runs=400 failures=0 bound=0.0075
+2026-12-23T03:05:29+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:06:27+05:30 [soak] summary: runs=500 failures=0 bound=0.0060
+2026-12-23T03:06:27+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:07:28+05:30 [soak] summary: runs=600 failures=0 bound=0.0050
+2026-12-23T03:07:28+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:07:33+05:30 [soak] summary: runs=607 failures=0 bound=0.0049
+2026-12-23T03:07:33+05:30 [soak] known flaky (not fixed): tests/test_search.py::test_search_with_argument, tests/test_search.py::test_search_without_argument, tests/test_pdir_format.py::test_slots
+2026-12-23T03:07:33+05:30 [soak] final: runs=607 failures=0 bound=0.0049 unique_failures=3
+2026-12-23T03:07:33+05:30 [soak] finished: runs=607 failures=0
+2026-12-23T03:07:33+05:30 [report] pull request text written: /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso/runs/pdir2-plug/pull-request.md
+2026-12-23T03:07:33+05:30 [report] morning report written: /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso/runs/pdir2-plug-morning-report.md

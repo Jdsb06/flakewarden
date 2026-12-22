@@ -72,6 +72,9 @@ On [pdir2](https://github.com/laike9m/pdir2) at `f14b57f` (`runs/trials/pdir2-2`
 - The Investigator recalled the lessons of the night before.
 - No SonarQube step or soak in that run, see `runs/trials/pdir2-notes.md`. The
   run before it (`pdir2-1`) found a bug in our diff guard.
+- `runs/trials/pdir2-plug`: the night and Tirion were killed with `kill -9` in the
+  middle of a fix. The same command resumed it, without redoing the finished fix
+  or the investigation.
 
 ## Quick start
 
