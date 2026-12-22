@@ -25,6 +25,8 @@ export interface InvestigatorDeps {
   target: string;
   runAgentFn?: typeof runAgent;
   runPytestFn?: typeof runPytest;
+  /** Told why a try ended without findings, for the night log. */
+  onNote?: (message: string) => void;
 }
 
 /**
@@ -334,32 +336,32 @@ The tests should be run in isolation in your workspace.
 
   const runner = runAgentFn ?? runAgent;
 
+  // A model that stops without submitting, or a failed call, gets one more try.
   try {
-    await runner(
-      {
-        name: "Investigator",
-        instructions,
-        model: modelProvider.id,
-        tools,
-      },
-      JSON.stringify(input),
-      {
-        providers: [modelProvider],
-        signal,
-        maxToolCalls: 40,
+    for (let attempt = 1; attempt <= 2 && !result && !signal.aborted; attempt++) {
+      try {
+        await runner(
+          {
+            name: "Investigator",
+            instructions:
+              attempt === 1
+                ? instructions
+                : `${instructions}\nYour previous try ended without findings. Run at least one test, then call submit_findings.`,
+            model: modelProvider.id,
+            tools,
+          },
+          JSON.stringify(input),
+          {
+            providers: [modelProvider],
+            signal,
+            maxToolCalls: 40,
+          }
+        );
+        if (!result) deps.onNote?.(`try ${attempt} ended without submitting findings`);
+      } catch (e) {
+        deps.onNote?.(`try ${attempt} failed: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`);
       }
-    );
-  } catch (e) {
-    // After abort, return what was submitted (if any)
-    // Don't retry on abort
-    if (signal.aborted) {
-      return result;
     }
-    // For other errors, still return result if we have one
-    if (result) {
-      return result;
-    }
-    return undefined;
   } finally {
     clearTimeout(timeoutId);
   }

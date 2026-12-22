@@ -635,3 +635,51 @@ describe("investigator containment", () => {
     }
   });
 });
+
+describe("investigator retries", () => {
+  const investigateWith = async (submitOnTry: number) => {
+    process.env.TEST_INV_KEY = "test-key";
+    const repo = fs.mkdtempSync(path.join(tmpdir(), "inv-"));
+    const notes: string[] = [];
+    let tries = 0;
+    try {
+      const result = await investigate({
+        provider: { baseUrl: "https://example.com", apiKeyEnv: "TEST_INV_KEY", model: "m" },
+        nodeId: "test_x",
+        diagnosis: fakeDiagnosis,
+        worktreeDir: repo,
+        pythonPath: "python3",
+        stateDir: repo,
+        target: repo,
+        onNote: (message) => notes.push(message),
+        runPytestFn: async () => ({ failed: new Set<string>(), passed: new Set(["t"]), exitCode: 0, timedOut: false }),
+        // @ts-ignore - fake runAgent
+        runAgentFn: async (agent) => {
+          tries++;
+          if (tries < submitOnTry) return;
+          const call = (name: string, input: unknown) => agent.tools.find((t: any) => t.name === name).execute(input);
+          await call("run_tests", { nodeIds: ["t"] });
+          await call("submit_findings", { rootCause: "leak", evidence: [], suggestedFix: "restore", confidence: "high" });
+        },
+      });
+      return { result, tries, notes };
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+      delete process.env.TEST_INV_KEY;
+    }
+  };
+
+  it("tries once more when the agent stops without submitting", async () => {
+    const { result, tries, notes } = await investigateWith(2);
+    assert.equal(result?.rootCause, "leak");
+    assert.equal(tries, 2);
+    assert.match(notes[0], /without submitting/);
+  });
+
+  it("gives up after the second try", async () => {
+    const { result, tries, notes } = await investigateWith(9);
+    assert.equal(result, undefined);
+    assert.equal(tries, 2);
+    assert.equal(notes.length, 2);
+  });
+});

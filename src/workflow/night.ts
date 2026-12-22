@@ -373,6 +373,7 @@ export function createNightTools(deps: NightToolsDeps) {
               pythonPath: target.python,
               stateDir: capturedDeps.config?.paths.stateDir ?? "state",
               target: target.repoDir,
+              onNote: (message) => log.log("investigate", message),
             });
             if (investigationResult) {
               log.log("investigate", `experiments=${investigationResult.experiments} recalled=${investigationResult.recalled ?? 0} root cause: ${investigationResult.rootCause.slice(0, 100)}`);
