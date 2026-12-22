@@ -1,0 +1,84 @@
+2026-12-23T03:10:54+05:30 [night] night started: night-20261223-full target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso3/work/knack commit=52f769a135a2c18326e025f510c031c99dfc5f69
+2026-12-23T03:10:55+05:30 [scout] round 1 [shuffle] seed=1114175905 passed=243 failed=2 error=0 skipped=0 in 0.9s
+2026-12-23T03:10:55+05:30 [scout] round 2 [shuffle] seed=14977182 passed=242 failed=3 error=0 skipped=0 in 0.9s
+2026-12-23T03:10:55+05:30 [scout] NEW FLAKE tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg failed 1/2 runs
+2026-12-23T03:10:55+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired failed 1/2 runs
+2026-12-23T03:10:55+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired failed 1/2 runs
+2026-12-23T03:10:55+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_extra_params failed 1/2 runs
+2026-12-23T03:10:55+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_missing_params failed 1/2 runs
+2026-12-23T03:10:56+05:30 [scout] round 3 [load] seed=838122408 passed=239 failed=6 error=0 skipped=0 in 1.0s
+2026-12-23T03:10:56+05:30 [scout] NEW FLAKE tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path failed 1/3 runs
+2026-12-23T03:10:57+05:30 [scout] round 4 [shuffle] seed=297935961 passed=243 failed=2 error=0 skipped=0 in 0.9s
+2026-12-23T03:10:58+05:30 [scout] round 5 [shuffle] seed=1073561130 passed=240 failed=5 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:00+05:30 [scout] round 6 [load] seed=1437823526 passed=244 failed=1 error=0 skipped=0 in 1.4s
+2026-12-23T03:11:01+05:30 [scout] round 7 [shuffle] seed=1096377107 passed=239 failed=6 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:02+05:30 [scout] round 8 [shuffle] seed=1114775289 passed=245 failed=0 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:03+05:30 [scout] round 9 [load] seed=1524288106 passed=241 failed=4 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:04+05:30 [scout] round 10 [shuffle] seed=1596947073 passed=245 failed=0 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:05+05:30 [scout] round 11 [shuffle] seed=1893098241 passed=242 failed=3 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:06+05:30 [scout] round 12 [load] seed=263487312 passed=243 failed=2 error=0 skipped=0 in 1.4s
+2026-12-23T03:11:07+05:30 [scout] round 13 [shuffle] seed=36813926 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:08+05:30 [scout] round 14 [shuffle] seed=1778086624 passed=239 failed=6 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:09+05:30 [scout] round 15 [load] seed=1833888746 passed=239 failed=6 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:10+05:30 [scout] round 16 [shuffle] seed=559237299 passed=244 failed=1 error=0 skipped=0 in 1.2s
+2026-12-23T03:11:11+05:30 [scout] round 17 [shuffle] seed=1049043453 passed=240 failed=5 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:13+05:30 [scout] round 18 [load] seed=1975399877 passed=245 failed=0 error=0 skipped=0 in 1.5s
+2026-12-23T03:11:14+05:30 [scout] round 19 [shuffle] seed=1128340060 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:15+05:30 [scout] round 20 [shuffle] seed=608059739 passed=243 failed=2 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:16+05:30 [scout] round 21 [load] seed=1759765097 passed=239 failed=6 error=0 skipped=0 in 1.5s
+2026-12-23T03:11:17+05:30 [scout] round 22 [shuffle] seed=842243627 passed=241 failed=4 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:18+05:30 [scout] round 23 [shuffle] seed=49203917 passed=245 failed=0 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:20+05:30 [scout] round 24 [load] seed=1080094530 passed=241 failed=4 error=0 skipped=0 in 1.4s
+2026-12-23T03:11:21+05:30 [scout] round 25 [shuffle] seed=1728328068 passed=239 failed=6 error=0 skipped=0 in 1.2s
+2026-12-23T03:11:22+05:30 [scout] round 26 [shuffle] seed=89458606 passed=244 failed=1 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:23+05:30 [scout] round 27 [load] seed=1297247623 passed=242 failed=3 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:24+05:30 [scout] round 28 [shuffle] seed=1772425654 passed=245 failed=0 error=0 skipped=0 in 1.2s
+2026-12-23T03:11:25+05:30 [scout] round 29 [shuffle] seed=1304097304 passed=243 failed=2 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:27+05:30 [scout] round 30 [load] seed=1203232909 passed=241 failed=4 error=0 skipped=0 in 1.6s
+2026-12-23T03:11:28+05:30 [scout] round 31 [shuffle] seed=1154529327 passed=239 failed=6 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:29+05:30 [scout] round 32 [shuffle] seed=1279093923 passed=240 failed=5 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:30+05:30 [scout] round 33 [load] seed=1757334701 passed=243 failed=2 error=0 skipped=0 in 1.4s
+2026-12-23T03:11:31+05:30 [scout] round 34 [shuffle] seed=150781248 passed=244 failed=1 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:32+05:30 [scout] round 35 [shuffle] seed=1321620524 passed=239 failed=6 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:33+05:30 [scout] round 36 [load] seed=1118858357 passed=244 failed=1 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:35+05:30 [scout] round 37 [shuffle] seed=1573249538 passed=245 failed=0 error=0 skipped=0 in 1.3s
+2026-12-23T03:11:36+05:30 [scout] round 38 [shuffle] seed=107024159 passed=245 failed=0 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:37+05:30 [scout] round 39 [load] seed=1994093212 passed=245 failed=0 error=0 skipped=0 in 1.5s
+2026-12-23T03:11:38+05:30 [scout] round 40 [shuffle] seed=1436046831 passed=243 failed=2 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:39+05:30 [scout] round 41 [shuffle] seed=1948151648 passed=240 failed=5 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:40+05:30 [scout] round 42 [load] seed=318501798 passed=239 failed=6 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:41+05:30 [scout] round 43 [shuffle] seed=848290604 passed=241 failed=4 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:42+05:30 [scout] round 44 [shuffle] seed=344803750 passed=241 failed=4 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:43+05:30 [scout] round 45 [load] seed=532904416 passed=243 failed=2 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:44+05:30 [scout] round 46 [shuffle] seed=4651710 passed=244 failed=1 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:45+05:30 [scout] round 47 [shuffle] seed=1849203649 passed=245 failed=0 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:47+05:30 [scout] round 48 [load] seed=1479792042 passed=243 failed=2 error=0 skipped=0 in 1.5s
+2026-12-23T03:11:48+05:30 [scout] round 49 [shuffle] seed=1349649262 passed=240 failed=5 error=0 skipped=0 in 1.2s
+2026-12-23T03:11:49+05:30 [scout] round 50 [shuffle] seed=2014938838 passed=244 failed=1 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:50+05:30 [scout] round 51 [load] seed=464992222 passed=239 failed=6 error=0 skipped=0 in 1.1s
+2026-12-23T03:11:51+05:30 [scout] round 52 [shuffle] seed=199529314 passed=240 failed=5 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:53+05:30 [scout] round 53 [shuffle] seed=1256640744 passed=239 failed=6 error=0 skipped=0 in 1.3s
+2026-12-23T03:11:54+05:30 [scout] round 54 [load] seed=1067385564 passed=245 failed=0 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:55+05:30 [scout] round 55 [shuffle] seed=655760981 passed=244 failed=1 error=0 skipped=0 in 0.9s
+2026-12-23T03:11:56+05:30 [scout] round 56 [shuffle] seed=559277981 passed=239 failed=6 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:57+05:30 [scout] round 57 [load] seed=2061963215 passed=239 failed=6 error=0 skipped=0 in 1.2s
+2026-12-23T03:11:58+05:30 [scout] round 58 [shuffle] seed=3371748 passed=243 failed=2 error=0 skipped=0 in 1.0s
+2026-12-23T03:11:59+05:30 [scout] round 59 [shuffle] seed=383503673 passed=239 failed=6 error=0 skipped=0 in 1.0s
+2026-12-23T03:12:00+05:30 [scout] round 60 [load] seed=981517985 passed=242 failed=3 error=0 skipped=0 in 1.1s
+2026-12-23T03:12:00+05:30 [scout] scout finished: rounds=60 flaky=6
+2026-12-23T03:12:00+05:30 [triage] selected 6: tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired, tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired, tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg, tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path, tests/test_help.py::TestHelp::test_help_extra_params, tests/test_help.py::TestHelp::test_help_missing_params
+2026-12-23T03:12:00+05:30 [fix] processing 6 flake(s)
+2026-12-23T03:12:00+05:30 [fix] created night branch flakewarden/night-night-20261223-full
+2026-12-23T03:12:00+05:30 [fix] created night worktree at /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/state/iso3/state/work/night-20261223-full/worktrees/night
+2026-12-23T03:12:10+05:30 [fix] diagnosed tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired: order-dependent
+2026-12-23T03:12:10+05:30 [investigate] investigating tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-23T03:13:11+05:30 [investigate] no result
+2026-12-23T03:13:11+05:30 [fix] attempt 1/2 for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-23T03:18:31+05:30 [fix] running SonarQube analysis for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-23T03:20:25+05:30 [fix] SonarQube gate for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired: OK
+2026-12-23T03:20:25+05:30 [fix] running reviewer for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-23T03:20:42+05:30 [fix] reviewer verdict: approve
+2026-12-23T03:20:42+05:30 [fix] cherry-picked fix for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired onto night branch
+2026-12-23T03:20:42+05:30 [fix] accepted fix for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-23T03:20:52+05:30 [fix] diagnosed tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired: order-dependent
+2026-12-23T03:20:53+05:30 [fix] checking whether an accepted fix already cures tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired

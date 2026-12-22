@@ -163,6 +163,8 @@ Targets and models live in `flakewarden.config.json`; secrets live in `.env`.
 - Order-dependent flakes are the best covered; timing flakes are detected but less
   precisely diagnosed.
 - One target per night.
+- Two nights on one machine get separate temporary directories, but still share
+  the home directory, which a test suite may write to.
 - Coverage measurement is off in the target's SonarQube analysis, because no
   coverage data is uploaded.
 - Tirion Vortex is not used: it was not available to our SonarQube organisation.

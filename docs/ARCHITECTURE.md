@@ -30,7 +30,8 @@ It runs in the fix worktree before the first Tirion attempt, only for tests that
 no earlier change already cured. Its tools: read a file, search the Python code,
 run a chosen list of tests in a chosen order, recall past fixes, submit findings.
 
-- It must run at least one experiment before it may submit.
+- It must run at least one experiment before it may submit. If it stops without
+  submitting, it gets one more try and the log says why.
 - Limits: 8 test runs, 40 tool calls, 8 minutes.
 - Paths outside the repository (also through symlinks) and `.env` files are refused.
 - Evidence entries that do not point at a real file and line are dropped.
@@ -70,6 +71,11 @@ nothing more is fixed that night.
 
 Accepted fixes are committed to the local branch `flakewarden/night-<id>` and
 saved as patches. Nothing is pushed or merged.
+
+## Isolation
+Each night has its own temporary directory, so two nights on one machine cannot
+delete each other's files (`src/night-tmp.ts`). Anything else a test suite shares,
+such as files under the home directory, is still shared.
 
 ## Durability
 - Finished workflow steps are skipped on restart.

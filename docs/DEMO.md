@@ -4,8 +4,7 @@ Record the real tool and real logs. Do not stage or retype output. Do a dry run
 first; use a new `--night-id` for every take.
 
 ## Before recording
-- Laptop on power. Terminal font large. Two terminals in this folder.
-- In both: `set -a; . ./.env; set +a`
+- Laptop on power. Terminal font large, window wide, opened in this folder.
 - Browser tabs: the README diagram, SonarQube Cloud `Jdsb06_flakewarden` and
   `Jdsb06_flakewarden-knack`, the morning report of the official night.
 
@@ -22,26 +21,25 @@ In an interactive `tirion` session in this folder, ask:
 
 Approve the SonarQube tool calls on screen. Show the passing gate in the browser.
 
-## 0:55 to 1:45: agents running
-Terminal 1:
+## 0:55 to 2:25: agents running, and pull the plug
+One command does this part, live (about 2 minutes, tested):
 
 ```bash
-node src/cli.ts night --target pdir2 --night-id demo1 --hours 0.5 --max-fixes 2
+scripts/demo.sh
 ```
 
-The Scout takes about 15 seconds. Point at the flaky tests, then at the
-`[investigate]` line: an Omega agent ran experiments and names the root cause.
-Then `attempt 1/2`: Tirion is writing the fix.
+Talk over it as it goes:
+1. The Scout reruns pdir2's tests shuffled and finds the flaky ones (15 seconds).
+2. `[investigate]`: an Omega agent runs experiments and names the root cause,
+   recalling what earlier runs learned (about a minute; cut it if you are long).
+3. `attempt 1/2`: Tirion is writing the fix.
+4. The script kills the night and Tirion with `kill -9`, shows the process list it
+   killed, and starts the same command again.
+5. Point at `resuming` and `resuming with existing investigation`: the Scout does
+   not run again and the investigation is not repeated.
 
-## 1:45 to 2:25: pull the plug
-While Tirion is working, in terminal 2:
-
-```bash
-scripts/pull-the-plug.sh demo1
-```
-
-Run the terminal 1 command again. Point at the lines that show it resumed: the
-Scout is not rerun and the investigation is reused.
+It needs `work/pdir2` set up (see the README) and refuses to run while another
+night is running from the same folder.
 
 ## 2:25 to 3:00: what you get in the morning
 Show from the official night: the morning report, one patch, the SonarQube

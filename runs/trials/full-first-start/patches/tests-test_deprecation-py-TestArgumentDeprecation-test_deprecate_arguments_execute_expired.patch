@@ -1,0 +1,29 @@
+From d310d4890eada11c38e2e501914cd6bd41f1716f Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Wed, 23 Dec 2026 03:20:42 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+
+---
+ tests/test_parser.py | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/tests/test_parser.py b/tests/test_parser.py
+index bf5da2b..799885c 100644
+--- a/tests/test_parser.py
++++ b/tests/test_parser.py
+@@ -17,9 +17,11 @@ class TestParser(unittest.TestCase):
+     def setUp(self):
+         self.io = StringIO()
+         self.mock_ctx = MockContext()
++        self._original_error = CLICommandParser.error
+ 
+     def tearDown(self):
+         self.io.close()
++        CLICommandParser.error = self._original_error
+ 
+     def test_register_simple_commands(self):
+         def test_handler1():
+-- 
+2.53.0
+
