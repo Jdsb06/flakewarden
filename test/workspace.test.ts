@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { createFixWorktree, collectDiff } from "../src/fix/workspace.ts";
+import { createFixWorktree, collectDiff, sanitizeSlug } from "../src/fix/workspace.ts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -48,8 +48,8 @@ describe("createFixWorktree", () => {
   });
 
   it("sanitizes slug to valid branch name", () => {
-    // Test sanitization through workspace module
-    // Invalid chars like space, slash are replaced
+    assert.equal(sanitizeSlug("tests/a b.py::T::test_x[1-2]"), "tests-a-b-py-T-test_x-1-2");
+    assert.equal(sanitizeSlug("--../x--"), "x");
   });
 });
 

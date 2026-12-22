@@ -158,7 +158,7 @@ export function commitFix(opts: { dir: string; message: string }): void {
   }
 }
 
-function sanitizeSlug(s: string): string {
-  // Replace non-alphanumeric with -
-  return s.replace(/[^a-zA-Z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "");
+/** A test id as a safe branch and file name: runs of other characters become one "-". */
+export function sanitizeSlug(s: string): string {
+  return s.split(/[^a-zA-Z0-9_]+/u).filter(Boolean).join("-");
 }

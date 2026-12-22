@@ -1,3 +1,4 @@
+import { sanitizeSlug } from "./workspace.ts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Diagnosis } from "../diagnose/diagnose.ts";
@@ -58,7 +59,7 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
   fs.mkdirSync(logDir, { recursive: true });
 
   // Generate slug from nodeId
-  const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "");
+  const slug = sanitizeSlug(nodeId);
 
   // Write prompt file
   const promptPath = path.join(logDir, `fix-${slug}-${attempt}.prompt.md`);

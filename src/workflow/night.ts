@@ -20,7 +20,7 @@ import type { RoundTarget } from "../scout/round.ts";
 import { wilsonInterval } from "../scout/stats.ts";
 import { checkpointSaver, runDurable } from "./durable.ts";
 import { diagnoseFlake, type Diagnosis } from "../diagnose/diagnose.ts";
-import { createFixWorktree, collectDiff, commitFix } from "../fix/workspace.ts";
+import { createFixWorktree, collectDiff, commitFix, sanitizeSlug } from "../fix/workspace.ts";
 import { runFixer } from "../fix/fixer.ts";
 import { verifyFix, findFailingRound } from "../verify/verify.ts";
 import { reviewFix, type ReviewerResult } from "../agents/reviewer.ts";
@@ -255,7 +255,7 @@ export function createNightTools(deps: NightToolsDeps) {
         }
 
         // Create worktree - use night branch tip as startPoint if available
-        const slug = nodeId.replace(/[^a-zA-Z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "");
+        const slug = sanitizeSlug(nodeId);
         const startRef = nightBranchTip ? nightWorktreeDir : target.repoDir;
         const worktree = createFixWorktree({
           repoDir: startRef,
