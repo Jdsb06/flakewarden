@@ -123,6 +123,36 @@ The SonarQube check needs the scanner: `npm install --prefix work/tools @sonar/s
   coverage data is uploaded.
 - Tirion Vortex is not used: it was not available to our SonarQube organisation.
 
+## Running nightly with systemd
+
+`deploy/` holds a user service and a timer that start a night at 23:00. The units
+expect the checkout in `~/flakewarden`, with `.env` filled in there.
+
+```bash
+git clone https://github.com/Jdsb06/flakewarden ~/flakewarden
+mkdir -p ~/.config/systemd/user
+cp ~/flakewarden/deploy/flakewarden-night.service ~/flakewarden/deploy/flakewarden-night.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now flakewarden-night.timer
+systemctl --user list-timers flakewarden-night.timer
+```
+
+`node` and `tirion` must be on the `PATH` set in the service file; add their
+directories there if you installed them elsewhere (nvm, for example).
+
+The service runs `deploy/night.sh`, which keeps the machine awake and names the
+night after the date 12 hours ago. A restart after midnight, or after a reboot
+the next morning, therefore resumes the same night. You can run it by hand with
+`deploy/night.sh <target> <hours>`.
+
+To remove it:
+
+```bash
+systemctl --user disable --now flakewarden-night.timer
+rm ~/.config/systemd/user/flakewarden-night.service ~/.config/systemd/user/flakewarden-night.timer
+systemctl --user daemon-reload
+```
+
 ## License
 
 MIT

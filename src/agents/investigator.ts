@@ -11,6 +11,8 @@ export interface Investigation {
   suggestedFix: string;
   confidence: "low" | "medium" | "high";
   experiments: number;
+  /** Past fixes the agent was shown from memory. */
+  recalled: number;
 }
 
 export interface InvestigatorDeps {
@@ -54,6 +56,7 @@ export async function investigate(deps: InvestigatorDeps): Promise<Investigation
 
   // Test runs made by this investigation
   let experimentCount = 0;
+  let recalled = 0;
 
   let result: Investigation | undefined;
 
@@ -217,6 +220,7 @@ export async function investigate(deps: InvestigatorDeps): Promise<Investigation
             nodeId,
             polluters: diagnosis.polluters,
           });
+          recalled = lessons.length;
           return {
             lessons: lessons.map((l: FixLesson) => ({
               test: l.nodeId,
@@ -264,7 +268,7 @@ export async function investigate(deps: InvestigatorDeps): Promise<Investigation
           const match = entry.match(/^([^:]+)(?::(\d+))?$/);
           if (match) {
             const filePath = match[1];
-            const lineNum = match[2] ? parseInt(match[2], 10) : undefined;
+            const lineNum = match[2] ? Number.parseInt(match[2], 10) : undefined;
             const full = resolveInRepo(filePath);
             if (full) {
               try {
@@ -285,6 +289,7 @@ export async function investigate(deps: InvestigatorDeps): Promise<Investigation
           suggestedFix: input.suggestedFix ?? "",
           confidence: conf,
           experiments: experimentCount,
+          recalled,
         };
 
         return { received: true };

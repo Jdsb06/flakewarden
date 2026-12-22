@@ -1,3 +1,8 @@
+/** The name of the pytest function a source line defines, if it defines one. */
+function testName(line: string): string | undefined {
+  return /^(?:async )?def (test_\w+)/.exec(line.trim())?.[1];
+}
+
 /**
  * Pure function to check if a diff is acceptable for a flake fix.
  * Rejects:
@@ -95,7 +100,8 @@ export function checkDiff(
   }
 
   // Check for removed test functions or asserts without replacement
-  const fileMap = new Map<string, { removed: string[]; added: string[] }>();
+  type FileChanges = { removed: string[]; added: string[]; removedTests: string[]; addedTests: string[] };
+  const fileMap = new Map<string, FileChanges>();
   let currentFile = "";
 
   for (const line of lines) {
@@ -103,7 +109,7 @@ export function checkDiff(
     if (fileMatch) {
       currentFile = fileMatch[1] ?? "";
       if (!fileMap.has(currentFile)) {
-        fileMap.set(currentFile, { removed: [], added: [] });
+        fileMap.set(currentFile, { removed: [], added: [], removedTests: [], addedTests: [] });
       }
       continue;
     }
@@ -115,15 +121,16 @@ export function checkDiff(
     if (line.startsWith("-") && !line.startsWith("---")) {
       const removed = line.slice(1);
       // Check for test function or assert removal
-      if (/^def test_\w+/.test(removed.trim())) {
-        entry.removed.push("test-function");
-      }
+      const name = testName(removed);
+      if (name) entry.removedTests.push(name);
       if (/^\s*assert /.test(removed)) {
         entry.removed.push("assert");
       }
     }
     if (line.startsWith("+") && !line.startsWith("+++")) {
       const added = line.slice(1);
+      const name = testName(added);
+      if (name) entry.addedTests.push(name);
       if (/^\s*assert /.test(added)) {
         entry.added.push("assert");
       }
@@ -131,7 +138,14 @@ export function checkDiff(
   }
 
   for (const [_file, entry] of fileMap) {
-    if (entry.removed.includes("test-function")) {
+    // A changed signature (say, a new fixture) removes and re-adds the same test.
+    const kept = [...entry.addedTests];
+    const gone = entry.removedTests.filter((name) => {
+      const i = kept.indexOf(name);
+      if (i >= 0) kept.splice(i, 1);
+      return i < 0;
+    });
+    if (gone.length > 0) {
       reasons.push("Removed test function without replacement");
     }
     if (entry.removed.includes("assert") && !entry.added.includes("assert")) {

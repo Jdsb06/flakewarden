@@ -29,6 +29,7 @@ import { runSoak, type SoakResult } from "../verify/soak.ts";
 import type { FlakewardenConfig } from "../config.ts";
 import { investigate, type Investigation } from "../agents/investigator.ts";
 import { rememberFix } from "../agents/memory.ts";
+import { writePullRequest } from "../report/pull-request.ts";
 
 export interface NightToolsDeps {
   store: FlakeStore;
@@ -374,7 +375,7 @@ export function createNightTools(deps: NightToolsDeps) {
               target: target.repoDir,
             });
             if (investigationResult) {
-              log.log("investigate", `experiments=${investigationResult.experiments} root cause: ${investigationResult.rootCause.slice(0, 100)}`);
+              log.log("investigate", `experiments=${investigationResult.experiments} recalled=${investigationResult.recalled ?? 0} root cause: ${investigationResult.rootCause.slice(0, 100)}`);
               store.saveCheckpoint(investigateCheckpointKey, investigationResult);
             } else {
               log.log("investigate", `no result`);
@@ -472,6 +473,7 @@ export function createNightTools(deps: NightToolsDeps) {
           if (fixResult.status === "failed") {
             log.log("fix", `attempt ${attempt} failed for ${nodeId}: ${fixResult.error}`);
             lastFeedback = `Fix attempt ${attempt} failed: ${fixResult.error}`;
+            log.log("fix", `rejected: ${lastFeedback.slice(0, 300)}`);
             lastSessionId = fixResult.sessionId;
             // Save checkpoint AFTER attempt with feedback
             store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
@@ -562,6 +564,7 @@ export function createNightTools(deps: NightToolsDeps) {
                 }
               }
               lastFeedback = `Review rejected: ${reasons.join("; ")}`;
+              log.log("fix", `rejected: ${lastFeedback.slice(0, 300)}`);
               lastSessionId = fixResult.sessionId;
               store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
               // Transition back to fixing for retry
@@ -649,6 +652,7 @@ export function createNightTools(deps: NightToolsDeps) {
             }
           } else {
             lastFeedback = `Verification failed: ${verifyResult.reasons.join(", ")}`;
+            log.log("fix", `rejected: ${lastFeedback.slice(0, 300)}`);
             lastSessionId = fixResult.sessionId;
             // Save checkpoint AFTER attempt with feedback
             store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
@@ -841,6 +845,14 @@ export function createNightTools(deps: NightToolsDeps) {
         ? `## Why they were flaky\n\n${whySection.join("\n")}`
         : "";
 
+      const prPath = writePullRequest({ nightId, runsDir, repoDir: target.repoDir, store });
+      if (prPath) {
+        log.log("report", `pull request text written: ${prPath}`);
+      }
+      const prLink = prPath
+        ? `\n- **Pull request text**: [pull-request.md](./${nightId}/pull-request.md)`
+        : "";
+
       const markdown = `# Morning Report: ${nightId}
 
 - **Target**: ${night?.target ?? "unknown"}
@@ -850,7 +862,7 @@ export function createNightTools(deps: NightToolsDeps) {
 - **Rounds Run**: ${roundsRun}
 - **Tests Seen**: ${totalTests}
 - **Night Branch**: ${soakBranch || "none"}
-- **Soak Runs**: ${soakRuns} full suite runs
+- **Soak Runs**: ${soakRuns} full suite runs${prLink}
 
 ## Flaky Tests
 
@@ -865,6 +877,7 @@ ${soakSection}
 `;
 
       fs.writeFileSync(reportPath, markdown, "utf8");
+
       store.finishNight(nightId, "completed", finishedAt);
       log.log("report", `morning report written: ${reportPath}`);
       return { report: reportPath };

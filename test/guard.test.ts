@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 import { checkDiff } from "../src/fix/guard.ts";
 
@@ -172,4 +172,21 @@ diff --git a/test.py b/test.py
     assert.equal(result.ok, true);
     assert.equal(result.reasons.length, 0);
   });
+});
+
+test("accepts a new fixture on a test, refuses removing or renaming one", () => {
+  const header = "diff --git a/tests/test_x.py b/tests/test_x.py\n--- a/tests/test_x.py\n+++ b/tests/test_x.py\n@@ -1,3 +1,3 @@\n";
+  const files = ["tests/test_x.py"];
+  const signature = header + "-def test_pdir_module(fake_tty):\n+def test_pdir_module(fake_tty, clean_cached_modules):\n     import m\n";
+  assert.deepEqual(checkDiff(signature, files), { ok: true, reasons: [] });
+
+  const removed = header + "-def test_a():\n-    pass\n+x = 1\n";
+  assert.equal(checkDiff(removed, files).ok, false);
+
+  const renamed = header + "-def test_a():\n+def test_b():\n     pass\n";
+  assert.equal(checkDiff(renamed, files).ok, false);
+
+  // two tests of the same name in different classes: dropping one is still caught
+  const oneOfTwo = header + "-    def test_a(self):\n-    def test_a(self):\n+    def test_a(self, fixture):\n";
+  assert.equal(checkDiff(oneOfTwo, files).ok, false);
 });

@@ -1,0 +1,13 @@
+[Unit]
+Description=Flakewarden night watch - hunt flaky tests overnight
+Documentation=https://github.com/Jdsb06/flakewarden
+
+[Service]
+Type=exec
+# deploy/night.sh loads .env, keeps the machine awake and picks the night id.
+ExecStart=%h/flakewarden/deploy/night.sh knack 6
+WorkingDirectory=%h/flakewarden
+# The directories holding `node` and `tirion` belong on this PATH.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=60

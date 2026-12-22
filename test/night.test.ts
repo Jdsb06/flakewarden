@@ -67,7 +67,18 @@ test("a night runs every step and writes the morning report", async () => {
   const report = path.join(runsDir, "n1-morning-report.md");
   assert.ok(existsSync(report));
   assert.match(readFileSync(report, "utf8"), /tests\/test_x\.py::test_flaky/);
+  assert.match(readFileSync(report, "utf8"), /pull-request\.md/);
   assert.match(readFileSync(path.join(runsDir, "n1.log"), "utf8"), /morning report written/);
+
+  // Task 10: pull-request.md should be written when fixes are accepted
+  const prPath = path.join(runsDir, "n1", "pull-request.md");
+  assert.ok(existsSync(prPath), "pull-request.md should be written when fixes are accepted");
+  const prContent = readFileSync(prPath, "utf-8");
+  assert.match(prContent, /# Automated Flaky Test Fixes/);
+  assert.match(prContent, /tests\/test_x\.py::test_flaky/);
+  // Task 10b: changed from git am to git merge --no-ff
+  assert.match(prContent, /git.*merge --no-ff/);
+
   store.close();
 });
 
