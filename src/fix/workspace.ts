@@ -31,60 +31,36 @@ export function createFixWorktree(opts: {
     encoding: "utf-8",
   }).trim();
 
-  // Check if worktree already exists at this location
-  if (fs.existsSync(dir)) {
+  // Reuse the worktree a killed run left at this location.
+  if (fs.existsSync(path.join(dir, ".git"))) {
+    const current = execFileSync("git", ["-C", dir, "branch", "--show-current"], {
+      encoding: "utf-8",
+    }).trim();
+    if (current === branch || current.startsWith(`${branch}-`)) {
+      return { dir, branch: current, baseCommit };
+    }
+  }
+
+  // Another night may own the branch name already; never share or move it.
+  const exists = (name: string): boolean => {
     try {
-      const wtInfo = execFileSync("git", ["-C", dir, "branch", "--show-current"], {
-        encoding: "utf-8",
-      }).trim();
-      if (wtInfo === branch) {
-        // Already the correct worktree; reuse it
-        return { dir, branch, baseCommit };
-      }
+      execFileSync("git", ["-C", repoDir, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`], {
+        stdio: "ignore",
+      });
+      return true;
     } catch {
-      // Not a git repo; fall through to create
+      return false;
     }
-  }
+  };
+  let free = branch;
+  for (let n = 2; exists(free); n++) free = `${branch}-${n}`;
 
-  // Create the worktree
-  // `-b` creates branch if needed; if branch exists, add refuses unless we check
-  try {
-    // Try creating new branch
-    execFileSync(
-      "git",
-      ["-C", repoDir, "worktree", "add", "-b", branch, dir, "HEAD"],
-      { encoding: "utf-8" }
-    );
-  } catch (e: unknown) {
-    const err = e as { message?: string };
-    // If branch exists, try without -b
-    if (err.message?.includes("already exists")) {
-      // Branch exists; just add worktree pointing to it
-      try {
-        execFileSync("git", ["-C", repoDir, "worktree", "add", dir, branch], {
-          encoding: "utf-8",
-        });
-      } catch {
-        // Worktree might also exist; check path
-        const existing = execFileSync(
-          "git",
-          ["-C", repoDir, "worktree", "list", "--porcelain"],
-          { encoding: "utf-8" }
-        );
-        const lines = existing.split("\n");
-        for (let i = 0; i < lines.length; i++) {
-          if (lines[i]?.startsWith("Worktree ") && lines[i]?.includes(dir)) {
-            // Already exists; good
-            break;
-          }
-        }
-      }
-    } else {
-      throw e;
-    }
-  }
+  // Throws on failure: the fixer must never run in a directory that is not there.
+  execFileSync("git", ["-C", repoDir, "worktree", "add", "-b", free, dir, "HEAD"], {
+    stdio: "pipe",
+  });
 
-  return { dir, branch, baseCommit };
+  return { dir, branch: free, baseCommit };
 }
 
 /**

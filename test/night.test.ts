@@ -57,6 +57,7 @@ test("a night runs every step and writes the morning report", async () => {
     diagnoseFlakeFn: async () => diagnosis,
     runFixerFn: async () => ({ status: "completed" as const, resultPath: "/dev/null" }),
     verifyFixFn: async () => ({ ok: true, runs: 10, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] }),
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
   });
 
   assert.equal(result.status, "succeeded");
@@ -131,6 +132,7 @@ test("fix accept flow", async () => {
       verifyCalls++;
       return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
     },
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
   });
 
   assert.equal(result.status, "succeeded");
@@ -206,6 +208,7 @@ test("fix retry then accept flow", async () => {
       }
       return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
     },
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
   });
 
   assert.equal(result.status, "succeeded");
@@ -275,6 +278,7 @@ test("fix needs-human after max attempts", async () => {
     verifyFixFn: async () => {
       return { ok: false, runs: 10, failures: 5, fullSuiteOk: false, upperBound95: 1, reasons: ["still flaky"] };
     },
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
   });
 
   assert.equal(result.status, "succeeded");
@@ -346,6 +350,7 @@ test("restart skips finished flakes", async () => {
     verifyFixFn: async () => {
       return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
     },
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
   });
 
   assert.equal(result.status, "succeeded");

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { runFixer, type FixerResult } from "../src/fix/fixer.ts";
+import { reproInWorktree, runFixer, type FixerResult } from "../src/fix/fixer.ts";
 import type { RunCommandResult } from "../src/scout/process.ts";
 import type { Diagnosis } from "../src/diagnose/diagnose.ts";
 import * as fs from "node:fs";
@@ -271,3 +271,11 @@ function beforeEach(fn: () => void) {
 function afterEach(fn: () => void) {
   // Node test runner doesn't have afterEach - cleanup handled in tests
 }
+
+it("points the reproduction command at the fix worktree", () => {
+  const cmd = "cd '/repo/knack' && '/repo/knack/.venv/bin/python' -m pytest 'tests/a.py::t'";
+  assert.equal(
+    reproInWorktree(cmd, "/work/tree"),
+    "cd '/work/tree' && PYTHONPATH='/work/tree' '/repo/knack/.venv/bin/python' -m pytest 'tests/a.py::t'",
+  );
+});

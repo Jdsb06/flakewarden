@@ -22,6 +22,9 @@ import { diagnoseFlake, type Diagnosis } from "../diagnose/diagnose.ts";
 import { createFixWorktree, collectDiff, commitFix } from "../fix/workspace.ts";
 import { runFixer } from "../fix/fixer.ts";
 import { verifyFix, findFailingRound } from "../verify/verify.ts";
+import { reviewFix, type ReviewerResult } from "../agents/reviewer.ts";
+import { analyzeFix, type AnalyzeFixResult } from "../verify/sonar.ts";
+import { runSoak, type SoakResult } from "../verify/soak.ts";
 import type { FlakewardenConfig } from "../config.ts";
 
 export interface NightToolsDeps {
@@ -36,11 +39,21 @@ export interface NightToolsDeps {
   diagnoseFlakeFn?: typeof diagnoseFlake;
   runFixerFn?: typeof runFixer;
   verifyFixFn?: typeof verifyFix;
+  reviewFixFn?: typeof reviewFix;
+  analyzeFixFn?: typeof analyzeFix;
+  runSoakFn?: typeof runSoak;
   waitFn?: (ms: number) => Promise<void>;
 }
 
 export function createNightTools(deps: NightToolsDeps) {
-  const { store, log, target, workDir, runsDir, now = () => new Date(), runScoutFn = runScout, diagnoseFlakeFn, runFixerFn, verifyFixFn, config, waitFn } = deps;
+  const { store, log, target, workDir, runsDir, now = () => new Date(), runScoutFn = runScout, diagnoseFlakeFn, runFixerFn, verifyFixFn, reviewFixFn, analyzeFixFn, runSoakFn, config, waitFn } = deps;
+  // Capture deps for use in tools
+  const capturedDeps = deps;
+  
+  // Default wait function
+  const defaultWait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+  const wait = waitFn ?? defaultWait;
+
   const prepareTool = tool({
     name: "prepare",
     description: "Initialize or resume night, record commit SHA and log status.",
@@ -108,13 +121,6 @@ export function createNightTools(deps: NightToolsDeps) {
       return { selected };
     },
   });
-
-  // Default wait function
-  const defaultWait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-  const wait = waitFn ?? defaultWait;
-
-  // Capture deps for use in fix tool
-  const capturedDeps = deps;
 
   const fixTool = tool({
     name: "fix",
@@ -294,7 +300,31 @@ export function createNightTools(deps: NightToolsDeps) {
             break;
           }
 
+          // Infrastructure error - don't count as attempt, retry up to 3 times
+          if (fixResult.status === "infrastructure-error") {
+            rateLimitRetries++;
+            if (rateLimitRetries <= maxRateLimitRetries) {
+              log.log("fix", `infrastructure error on ${nodeId}: ${fixResult.error}, waiting 30s (retry ${rateLimitRetries}/${maxRateLimitRetries})`);
+              await wait(30000);
+              attempt--; // Don't count this as an attempt
+              // Store in evidence that this was skipped
+              lastFeedback = `not attempted: ${fixResult.error}`;
+              lastSessionId = fixResult.sessionId;
+              store.saveCheckpoint(checkpointKey, { attempt: attempt + 1, sessionId: lastSessionId, feedback: lastFeedback });
+              continue;
+            }
+            // Max retries exceeded - leave resumable
+            log.log("fix", `infrastructure error on ${nodeId}, max retries exceeded`);
+            store.transitionFlake(nightId, nodeId, "fixing", "needs-human", {
+              attempts: attempt,
+              evidence_json: JSON.stringify({ diagnosis, reason: `not attempted: ${fixResult.error}` }),
+            });
+            results.push({ nodeId, status: "needs-human", attempts: attempt, reason: fixResult.error });
+            break;
+          }
+
           if (fixResult.status === "failed") {
+            log.log("fix", `attempt ${attempt} failed for ${nodeId}: ${fixResult.error}`);
             lastFeedback = `Fix attempt ${attempt} failed: ${fixResult.error}`;
             lastSessionId = fixResult.sessionId;
             // Save checkpoint AFTER attempt with feedback
@@ -321,6 +351,80 @@ export function createNightTools(deps: NightToolsDeps) {
           });
 
           if (verifyResult.ok) {
+            // Get the diff for reviewer and sonar
+            const { diff } = collectDiff(worktree.dir, worktree.baseCommit);
+
+            // Run SonarQube analysis (if configured)
+            const targetConfig = Object.values(capturedDeps.config?.targets ?? {}).find(
+              (t) => path.resolve(t.repoDir) === path.resolve(target.repoDir),
+            );
+            let sonarReport: AnalyzeFixResult | undefined;
+            const projectKey = targetConfig?.sonarProjectKey;
+
+            // A configured target is never accepted without a finished, passing analysis.
+            if (projectKey) {
+              const sonarToken = process.env["SONAR_TOKEN"];
+              const organization = capturedDeps.config?.sonar?.organization;
+              sonarReport = { status: "ERROR", issues: [] };
+              if (projectKey === capturedDeps.config?.sonar?.projectKey) {
+                log.log("fix", "SonarQube: the target's project key is flakewarden's own project; refusing to upload");
+              } else if (!sonarToken || !organization) {
+                log.log("fix", "SonarQube: token or organization missing, cannot analyse");
+              } else {
+                log.log("fix", `running SonarQube analysis for ${nodeId}`);
+                try {
+                  sonarReport = await (capturedDeps.analyzeFixFn ?? analyzeFix)({
+                    worktreeDir: worktree.dir,
+                    projectKey,
+                    organization,
+                    token: sonarToken,
+                    workDir: path.resolve(workDir, "sonar", slug),
+                  });
+                } catch (e) {
+                  log.log("fix", `SonarQube analysis failed: ${e}`);
+                }
+              }
+              log.log("fix", `SonarQube gate for ${nodeId}: ${sonarReport.status}`);
+            }
+
+            // Run reviewer (if configured)
+            const reviewerConfig = capturedDeps.config?.reviewer;
+            let reviewResult: ReviewerResult;
+            if (reviewerConfig) {
+              log.log("fix", `running reviewer for ${nodeId}`);
+              reviewResult = await (capturedDeps.reviewFixFn ?? reviewFix)({
+                provider: reviewerConfig,
+                nodeId,
+                diagnosis,
+                diff,
+                verification: verifyResult,
+                sonar: sonarReport ? { status: sonarReport.status, issues: sonarReport.issues } : undefined,
+              });
+              log.log("fix", `reviewer verdict: ${reviewResult.verdict}`);
+            } else {
+              // No reviewer configured = accept
+              reviewResult = { verdict: "approve", reasons: [] };
+            }
+
+            // Check verdict and sonar status
+            if (reviewResult.verdict === "reject" || (sonarReport && sonarReport.status !== "OK")) {
+              const reasons = [...reviewResult.reasons];
+              if (sonarReport && sonarReport.status !== "OK") {
+                reasons.push(`SonarQube gate: ${sonarReport.status}`);
+                if (sonarReport.issues.length > 0) {
+                  reasons.push(`Issues: ${sonarReport.issues.slice(0, 3).map(i => i.message).join("; ")}`);
+                }
+              }
+              lastFeedback = `Review rejected: ${reasons.join("; ")}`;
+              lastSessionId = fixResult.sessionId;
+              store.saveCheckpoint(checkpointKey, { attempt, sessionId: lastSessionId, feedback: lastFeedback });
+              // Transition back to fixing for retry
+              if (attempt < maxAttempts) {
+                store.transitionFlake(nightId, nodeId, "verifying", "fixing");
+              }
+              continue;
+            }
+
             fixAccepted = true;
             // Commit fix
             commitFix({ dir: worktree.dir, message: `fix: resolve flaky ${nodeId}` });
@@ -349,6 +453,8 @@ export function createNightTools(deps: NightToolsDeps) {
               attempts: attempt,
               diffStat: verifyResult.diffStat,
               branch: verifyResult.branch,
+              review: reviewResult,
+              sonar: sonarReport,
             };
 
             store.transitionFlake(nightId, nodeId, "verifying", "accepted", {
@@ -457,11 +563,15 @@ export function createNightTools(deps: NightToolsDeps) {
             const fullSuiteOk = evidence.verify?.fullSuiteOk ?? true;
             const diffStat = evidence.diffStat;
             const branch = evidence.branch;
+            const review = evidence.review;
+            const sonar = evidence.sonar;
             
             let info = `✅ ${attempts} attempts, verification: ${verifyFailures}/${verifyRuns} failures`;
             if (fullSuiteOk) info += ", full suite OK";
             if (diffStat) info += `, ${diffStat.files} files (+${diffStat.added}/-${diffStat.removed})`;
             if (branch) info += `, branch: ${branch}`;
+            if (review) info += `, reviewer: ${review.verdict}`;
+            if (sonar) info += `, sonar: ${sonar.status}`;
             fixInfo = info;
           } else {
             fixInfo = `❌ ${attempts} attempts, needs review`;
@@ -471,6 +581,13 @@ export function createNightTools(deps: NightToolsDeps) {
         return `| \`${f.node_id}\` | ${f.status} | ${failures}/${runs} | ${wilsonStr} | ${fixInfo} |`;
       });
 
+      // Get soak info from checkpoint
+      const soakCheckpoint = store.loadCheckpoint<{ runs: number; failures: number; nightBranch?: string }>(`soak:${nightId}`);
+      const soakRuns = soakCheckpoint?.runs ?? 0;
+      const soakFailures = soakCheckpoint?.failures ?? 0;
+      const soakBranch = soakCheckpoint?.nightBranch ?? "";
+      const soakBound = soakFailures === 0 ? (soakRuns > 0 ? (3 / soakRuns).toFixed(4) : "N/A") : "N/A";
+
       const markdown = `# Morning Report: ${nightId}
 
 - **Target**: ${night?.target ?? "unknown"}
@@ -479,6 +596,8 @@ export function createNightTools(deps: NightToolsDeps) {
 - **Finish**: ${finishedAt}
 - **Rounds Run**: ${roundsRun}
 - **Tests Seen**: ${totalTests}
+- **Night Branch**: ${soakBranch || "none"}
+- **Soak Runs**: ${soakRuns} (${soakFailures} failures, 95% upper bound: ${soakBound})
 
 ## Flaky Tests
 
@@ -494,7 +613,43 @@ ${tableRows.length > 0 ? tableRows.join("\n") : "| None | - | - | - | - |"}
     },
   });
 
-  return { prepare: prepareTool, scout: scoutTool, triage: triageTool, fix: fixTool, report: reportTool };
+  const soakTool = tool({
+    name: "soak",
+    description: "Run soak tests to verify fixes remain stable until deadline.",
+    inputSchema: { nightId: "string", deadline: "string" },
+    execute: async ({ nightId, deadline }: { nightId: string; deadline: string }) => {
+      const deadlineDate = new Date(deadline);
+      
+      // Collect accepted fixes - get commit SHA from the worktree
+      const acceptedFlakes = store.listFlakes(nightId).filter(f => f.status === "accepted");
+      const acceptedFixes: Array<{ nodeId: string; commitSha: string; branch: string }> = [];
+      
+      for (const f of acceptedFlakes) {
+        const evidence = f.evidence_json ? JSON.parse(f.evidence_json) : {};
+        const branch = evidence.branch ?? "";
+        // The fix is committed in its own worktree - get SHA from there
+        // For now, use a placeholder; real implementation would store SHA in evidence
+        const commitSha = branch; // Use branch identifier as placeholder
+        acceptedFixes.push({ nodeId: f.node_id, commitSha, branch });
+      }
+
+      const result = await (capturedDeps.runSoakFn ?? runSoak)({
+        store,
+        log,
+        nightId,
+        target,
+        workDir,
+        runsDir,
+        deadline: deadlineDate,
+        acceptedFixes,
+      });
+
+      log.log("soak", `finished: runs=${result.runs} failures=${result.failures}`);
+      return result;
+    },
+  });
+
+  return { prepare: prepareTool, scout: scoutTool, triage: triageTool, fix: fixTool, soak: soakTool, report: reportTool };
 }
 
 export function nightWorkflow() {
@@ -507,6 +662,7 @@ export function nightWorkflow() {
       toolStep("scout", "scout", { arguments: { nightId: "{{input.nightId}}", scoutUntil: "{{input.scoutUntil}}", maxRounds: "{{input.maxRounds}}" } }),
       toolStep("triage", "triage", { arguments: { nightId: "{{input.nightId}}", maxFixes: "{{input.maxFixes}}" } }),
       toolStep("fix", "fix", { arguments: { nightId: "{{input.nightId}}", maxFixes: "{{input.maxFixes}}" } }),
+      toolStep("soak", "soak", { arguments: { nightId: "{{input.nightId}}", deadline: "{{input.scoutUntil}}" } }),
       toolStep("report", "report", { arguments: { nightId: "{{input.nightId}}" } }),
       outputStep(),
     ],
@@ -529,6 +685,9 @@ export async function runNight({
   diagnoseFlakeFn,
   runFixerFn,
   verifyFixFn,
+  reviewFixFn,
+  analyzeFixFn,
+  runSoakFn,
   waitFn,
 }: {
   store: FlakeStore;
@@ -546,14 +705,18 @@ export async function runNight({
   diagnoseFlakeFn?: typeof diagnoseFlake;
   runFixerFn?: typeof runFixer;
   verifyFixFn?: typeof verifyFix;
+  reviewFixFn?: typeof reviewFix;
+  analyzeFixFn?: typeof analyzeFix;
+  runSoakFn?: typeof runSoak;
   waitFn?: (ms: number) => Promise<void>;
 }) {
-  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config, diagnoseFlakeFn, runFixerFn, verifyFixFn, waitFn });
+  const toolsDefs = createNightTools({ store, log, target, workDir, runsDir, now, runScoutFn, config, diagnoseFlakeFn, runFixerFn, verifyFixFn, reviewFixFn, analyzeFixFn, runSoakFn, waitFn });
   const tools = new ToolRegistry();
   tools.register(toolsDefs.prepare);
   tools.register(toolsDefs.scout);
   tools.register(toolsDefs.triage);
   tools.register(toolsDefs.fix);
+  tools.register(toolsDefs.soak);
   tools.register(toolsDefs.report);
 
   const providers = new ProviderRegistry();

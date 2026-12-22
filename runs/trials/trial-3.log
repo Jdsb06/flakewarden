@@ -1,0 +1,26 @@
+2026-12-22T22:42:59+05:30 [night] night started: trial-3 target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/work/knack commit=52f769a135a2c18326e025f510c031c99dfc5f69
+2026-12-22T22:42:59+05:30 [scout] round 1 [shuffle] seed=1243099760 passed=244 failed=1 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:00+05:30 [scout] round 2 [shuffle] seed=489614736 passed=244 failed=1 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:01+05:30 [scout] round 3 [load] seed=1807479903 passed=242 failed=3 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:01+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired failed 1/3 runs
+2026-12-22T22:43:01+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired failed 1/3 runs
+2026-12-22T22:43:01+05:30 [scout] round 4 [shuffle] seed=1458465326 passed=245 failed=0 error=0 skipped=0 in 0.6s
+2026-12-22T22:43:01+05:30 [scout] NEW FLAKE tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg failed 3/4 runs
+2026-12-22T22:43:02+05:30 [scout] round 5 [shuffle] seed=1943083814 passed=239 failed=6 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:02+05:30 [scout] NEW FLAKE tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path failed 1/5 runs
+2026-12-22T22:43:02+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_extra_params failed 1/5 runs
+2026-12-22T22:43:02+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_missing_params failed 1/5 runs
+2026-12-22T22:43:03+05:30 [scout] round 6 [load] seed=1078079165 passed=245 failed=0 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:03+05:30 [scout] round 7 [shuffle] seed=1923207926 passed=239 failed=6 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:04+05:30 [scout] round 8 [shuffle] seed=979068116 passed=243 failed=2 error=0 skipped=0 in 0.7s
+2026-12-22T22:43:05+05:30 [scout] round 9 [load] seed=1110040866 passed=243 failed=2 error=0 skipped=0 in 0.6s
+2026-12-22T22:43:05+05:30 [scout] scout finished: rounds=9 flaky=6
+2026-12-22T22:43:05+05:30 [triage] selected 1: tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:43:05+05:30 [fix] processing 1 flake(s)
+2026-12-22T22:43:10+05:30 [fix] diagnosed tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg: order-dependent
+2026-12-22T22:43:10+05:30 [fix] attempt 1/2 for tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:43:10+05:30 [fix] attempt 2/2 for tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:43:10+05:30 [fix] finalizing tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg: current status is fixing, transitioning to needs-human
+2026-12-22T22:43:10+05:30 [fix] needs-human: tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+2026-12-22T22:43:10+05:30 [fix] finished: 0 accepted, 1 need human
+2026-12-22T22:43:10+05:30 [report] morning report written: /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/runs/trial-3-morning-report.md

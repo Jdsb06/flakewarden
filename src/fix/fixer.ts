@@ -4,7 +4,7 @@ import type { Diagnosis } from "../diagnose/diagnose.ts";
 import type { RunCommandResult } from "../scout/process.ts";
 
 export interface FixerResult {
-  status: "completed" | "failed" | "rate-limited";
+  status: "completed" | "failed" | "rate-limited" | "infrastructure-error";
   sessionId?: string;
   error?: string;
   resultPath?: string;
@@ -62,7 +62,7 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
 
   // Write prompt file
   const promptPath = path.join(logDir, `fix-${slug}-${attempt}.prompt.md`);
-  const promptContent = formatPrompt(nodeId, diagnosis, feedback);
+  const promptContent = formatPrompt(nodeId, diagnosis, worktreeDir, feedback);
   fs.writeFileSync(promptPath, promptContent, "utf-8");
 
   // Result json path
@@ -104,29 +104,37 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
           detached: true,
           stdio: ["ignore", "pipe", "pipe"],
         });
+        // stderr goes to its own file so the result file stays valid JSON.
         const stdoutStream = createWriteStream(resultPath, { flags: "w" });
+        const stderrStream = createWriteStream(`${resultPath}.stderr.log`, { flags: "w" });
         proc.stdout.pipe(stdoutStream);
-        proc.stderr.pipe(stdoutStream);
+        proc.stderr.pipe(stderrStream);
+        let timedOut = false;
 
         const timeout = setTimeout(() => {
+          timedOut = true;
           try {
             process.kill(-proc.pid, "SIGKILL");
           } catch {}
         }, opts.timeoutSec * 1000);
 
         const start = Date.now();
-        proc.on("exit", (code, signal) => {
+        // "close" fires after stdio is drained; "exit" can leave the file half written.
+        proc.on("close", (code, signal) => {
           clearTimeout(timeout);
-          stdoutStream.end();
-          resolve({
-            exitCode: code,
-            signal: signal,
-            timedOut: false,
-            durationSec: (Date.now() - start) / 1000,
-          });
+          stderrStream.end();
+          stdoutStream.end(() =>
+            resolve({
+              exitCode: code,
+              signal: signal,
+              timedOut,
+              durationSec: (Date.now() - start) / 1000,
+            }),
+          );
         });
-        proc.on("error", () => {
+        proc.on("error", (err) => {
           clearTimeout(timeout);
+          stderrStream.end(`could not start tirion: ${err.message}\n`);
           stdoutStream.end();
           resolve({
             exitCode: null,
@@ -152,43 +160,51 @@ export async function runFixer(deps: FixerDeps): Promise<FixerResult> {
     return { status: "rate-limited", resultPath };
   }
 
-  // Parse result json for rate-limit hints
+  // Tirion's result JSON carries the session id and, on failure, the reason.
+  let sessionIdOut: string | undefined;
+  let reason = "";
   try {
-    if (fs.existsSync(resultPath)) {
-      const resultContent = fs.readFileSync(resultPath, "utf-8");
-      if (
-        resultContent.includes("429") ||
-        /rate.?limit|quota/i.test(resultContent)
-      ) {
-        return { status: "rate-limited", resultPath };
-      }
-
-      // Try to extract sessionId from result
-      const parsed = JSON.parse(resultContent);
-      const newSessionId = parsed.sessionId ?? parsed.session_id;
-
-      if (result.exitCode === 0) {
-        return { status: "completed", sessionId: newSessionId, resultPath };
-      }
-    }
+    const raw = fs.readFileSync(resultPath, "utf-8");
+    reason = raw.trim(); // a crash may print plain text instead of JSON
+    const parsed = JSON.parse(raw.slice(raw.indexOf("{")));
+    sessionIdOut = parsed.sessionId ?? parsed.session_id;
+    reason = String(parsed.error ?? "");
   } catch {
-    // ignore parse errors
+    // Not JSON; the plain text and the exit code decide.
   }
 
-  if (result.exitCode !== 0) {
+  if (result.exitCode === 0) {
+    return { status: "completed", sessionId: sessionIdOut, resultPath };
+  }
+  // Only the error text: token counts in a result can contain "429".
+  if (/\b429\b|rate.?limit|quota/i.test(reason)) {
+    return { status: "rate-limited", sessionId: sessionIdOut, resultPath };
+  }
+  // Infrastructure failures (401, network errors, provider failures) - not counted as attempt
+  // Only considered infrastructure error if no result file or clearly a network/auth error
+  const isInfrastructureError =
+    /\b401\b|provider request failed|network error|connection refused|stream error|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|certificate|SSL|TLS/i.test(reason);
+  if (isInfrastructureError) {
     return {
-      status: "failed",
-      error: `Tirion exited with code ${result.exitCode}`,
+      status: "infrastructure-error",
+      sessionId: sessionIdOut,
+      error: `Infrastructure failure: ${reason.slice(0, 400) || "provider/network error"}`,
       resultPath,
     };
   }
-
-  return { status: "completed", resultPath };
+  if (result.timedOut) reason = `timed out after ${timeoutSec}s. ${reason}`;
+  return {
+    status: "failed",
+    sessionId: sessionIdOut,
+    error: `Tirion exited with code ${result.exitCode}: ${reason.slice(0, 400) || "no reason reported"}`,
+    resultPath,
+  };
 }
 
 function formatPrompt(
   nodeId: string,
   diagnosis: Diagnosis,
+  worktreeDir: string,
   feedback?: string
 ): string {
   const lines: string[] = [];
@@ -210,7 +226,7 @@ function formatPrompt(
   lines.push("## Reproduction");
   lines.push("Run this command to reproduce the failure:");
   lines.push("```bash");
-  lines.push(diagnosis.reproCommand);
+  lines.push(reproInWorktree(diagnosis.reproCommand, worktreeDir));
   lines.push("```");
   lines.push("");
 
@@ -221,6 +237,7 @@ function formatPrompt(
   }
 
   lines.push("## Rules");
+  lines.push("- Your current directory is a private copy of the repository. Edit and run only there.");
   lines.push("- Fix the root cause in the test or product code");
   lines.push("- Do NOT add retries, sleeps, skips, or xfail markers");
   lines.push("- Keep the diff small and focused");
@@ -228,4 +245,14 @@ function formatPrompt(
   lines.push("");
 
   return lines.join("\n");
+}
+
+/**
+ * The diagnosis was made in the original checkout. Point its command at the fix
+ * worktree, or the agent tests the unfixed code and never sees its own change.
+ * The interpreter path stays; PYTHONPATH makes imports resolve to the worktree.
+ */
+export function reproInWorktree(command: string, worktreeDir: string): string {
+  const dir = `'${worktreeDir.replaceAll("'", `'\\''`)}'`;
+  return command.replace(/^cd ('(?:[^']|'\\'')*'|\S+) && /, () => `cd ${dir} && PYTHONPATH=${dir} `);
 }

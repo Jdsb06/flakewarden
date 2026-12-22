@@ -11,12 +11,18 @@ interface RawConfig {
     timeoutSec?: number;
     maxAttempts?: number;
   };
+  reviewer?: {
+    baseUrl?: string;
+    apiKeyEnv?: string;
+    model?: string;
+  };
   targets?: Record<string, {
     repoDir: string;
     python?: string;
     pytestArgs?: string[];
     timeoutSec?: number;
     loadWorkers?: number;
+    sonarProjectKey?: string;
   }>;
 }
 
@@ -31,12 +37,18 @@ export interface FlakewardenConfig {
     timeoutSec?: number;
     maxAttempts?: number;
   };
+  reviewer?: {
+    baseUrl?: string;
+    apiKeyEnv?: string;
+    model?: string;
+  };
   targets?: Record<string, {
     repoDir: string;
     python?: string;
     pytestArgs?: string[];
     timeoutSec?: number;
     loadWorkers?: number;
+    sonarProjectKey?: string;
   }>;
 }
 
@@ -91,6 +103,13 @@ export function loadConfig(path = "flakewarden.config.json"): FlakewardenConfig 
           model: parsed.fixer.model,
           timeoutSec: parsed.fixer.timeoutSec,
           maxAttempts: parsed.fixer.maxAttempts,
+        }
+      : undefined,
+    reviewer: parsed.reviewer
+      ? {
+          baseUrl: parsed.reviewer.baseUrl,
+          apiKeyEnv: parsed.reviewer.apiKeyEnv,
+          model: parsed.reviewer.model,
         }
       : undefined,
     targets: parsed.targets || {},

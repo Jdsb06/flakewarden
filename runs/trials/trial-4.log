@@ -1,0 +1,24 @@
+2026-12-22T22:47:08+05:30 [night] night started: trial-4 target=/home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/work/knack commit=52f769a135a2c18326e025f510c031c99dfc5f69
+2026-12-22T22:47:08+05:30 [scout] round 1 [shuffle] seed=2081094794 passed=240 failed=5 error=0 skipped=0 in 0.7s
+2026-12-22T22:47:09+05:30 [scout] round 2 [shuffle] seed=419502719 passed=245 failed=0 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:09+05:30 [scout] NEW FLAKE tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path failed 1/2 runs
+2026-12-22T22:47:09+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired failed 1/2 runs
+2026-12-22T22:47:09+05:30 [scout] NEW FLAKE tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired failed 1/2 runs
+2026-12-22T22:47:09+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_extra_params failed 1/2 runs
+2026-12-22T22:47:09+05:30 [scout] NEW FLAKE tests/test_help.py::TestHelp::test_help_missing_params failed 1/2 runs
+2026-12-22T22:47:10+05:30 [scout] round 3 [load] seed=1737448781 passed=245 failed=0 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:10+05:30 [scout] round 4 [shuffle] seed=114833788 passed=240 failed=5 error=0 skipped=0 in 0.7s
+2026-12-22T22:47:11+05:30 [scout] round 5 [shuffle] seed=1924075775 passed=241 failed=4 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:11+05:30 [scout] NEW FLAKE tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg failed 1/5 runs
+2026-12-22T22:47:12+05:30 [scout] round 6 [load] seed=958930010 passed=243 failed=2 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:12+05:30 [scout] round 7 [shuffle] seed=323204468 passed=239 failed=6 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:13+05:30 [scout] round 8 [shuffle] seed=2024365502 passed=245 failed=0 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:14+05:30 [scout] round 9 [load] seed=349837297 passed=239 failed=6 error=0 skipped=0 in 0.6s
+2026-12-22T22:47:14+05:30 [scout] scout finished: rounds=9 flaky=6
+2026-12-22T22:47:14+05:30 [triage] selected 1: tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-22T22:47:14+05:30 [fix] processing 1 flake(s)
+2026-12-22T22:47:19+05:30 [fix] diagnosed tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired: order-dependent
+2026-12-22T22:47:19+05:30 [fix] attempt 1/2 for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-22T23:04:23+05:30 [fix] accepted fix for tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+2026-12-22T23:04:23+05:30 [fix] finished: 1 accepted, 0 need human
+2026-12-22T23:04:23+05:30 [report] morning report written: /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/runs/trial-4-morning-report.md

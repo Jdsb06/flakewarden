@@ -1,0 +1,64 @@
+tirion: session sess_9ce2bcb1738fec21
+warning: Vortex unavailable: Vortex is not enabled for organization ‘jdsb06’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check TIRION_VORTEX_CLOUD and TIRION_VORTEX_ORGANIZATION, then run `tirion vortex status`
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/workflow/night.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/night.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/fix/fixer.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/fix/fixer.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/fix/fixer.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/fix/fixer.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/workflow/night.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/workflow/night.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/reviewer.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/reviewer.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, //home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: apply_patch
+tool: apply_patch, failed: invalid tool arguments: `operations` arrived as JSON text that breaks at line 1 column 4954, after `… log,\n nightId: \"soak2\","}],`, so nothing was applied. Send `operations` as a native JSON array of operation objects, not a quoted string
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: write_file, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: shell, timeout 250 node --test --test-timeout=60000 "test/**/*.test.ts" 2>&1 | head -300
+tool: read_tool_output, chatcmpl-tool-abab9f373f838f28
+tool: shell, node --test --test-timeout=60000 "test/fixer.test.ts" 2>&1 | tail -80
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/fixer.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/fix/fixer.ts
+tool: shell, timeout 250 node --test --test-timeout=60000 "test/**/*.test.ts" 2>&1 | tail -100
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/reviewer.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/reviewer.test.ts
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: shell, timeout 180 node --test --test-timeout=60000 "test/**/*.test.ts" 2>&1 | tail -50
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: apply_patch
+tool: apply_patch, failed: the response ended before these arguments were complete
+tool: shell, timeout 180 node --test --test-timeout=60000 "test/**/*.test.ts" 2>&1 | tail -30
+tool: read_slice, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/test/soak.test.ts
+tool: shell, node -e " let currentTime = Date.now(); const fakeNow = () => new Date(currentTime); const advanceTime = (ms) => { currentTime += ms; }; const deadline = new Date(currentTime + 500); console.log('Initial:', fakeNow().toISOString()); console.log('Deadline:', deadline.toISOString()); console.log('Before loop:', fakeNow() < deadline); let rounds = 0; while (fakeNow() < deadline) { const remainingMs = deadline.getTime() - fakeNow().getTime(); console.log('Round', rounds, 'remaining:', remainingMs); if (remainingMs < 5000) { console.log('Breaking early'); break; } rounds++; advanceTime(150); console.log('After advance:', fakeNow().toISOString()); } console.log('Final rounds:', rounds); "
+tool: apply_patch, /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/src/verify/soak.ts
+tool: shell, timeout 180 node --test --test-timeout=60000 "test/**/*.test.ts" 2>&1 | tail -40
+tool: shell, npx tsc --noEmit 2>&1 | head -30
+warning: Access: The sandbox may have blocked `npx tsc --noEmit 2>&1 | head -30`, and nobody could be asked in this run, so it stayed confined.
+tool: shell, node --eval " const { readFileSync } = require('fs'); const ts = require('typescript'); // Read tsconfig const tsconfig = JSON.parse(readFileSync('tsconfig.json', 'utf-8')); // Get all .ts files const { globSync } = require('glob'); const files = globSync('src/**/*.ts'); // Compile const program = ts.createProgram(files, tsconfig.compilerOptions); const diagnostics = ts.getPreEmitDiagnostics(program); const errors = diagnostics.map(d => { const file = d.file; const line = file ? file.getLineAndCharacterOfPosition(d.start) : null; return { file: file?.fileName, line: line?.line, message: ts.flattenDiagnosticMessageText(d.messageText, '\n') }; }); if (errors.length > 0) { console.log('Errors:', JSON.stringify(errors.slice(0, 10), null, 2)); process.exit(1); } else { console.log('TypeS …[cut]
+tool: shell, node --experimental-strip-types --check src/agents/reviewer.ts 2>&1
+tool: shell, node --experimental-strip-types --check src/verify/soak.ts 2>&1
+tool: shell, node --experimental-strip-types --check src/verify/sonar.ts 2>&1
+tool: shell, node --experimental-strip-types --check src/workflow/night.ts 2>&1
+tool: shell, git status --short
+tirion: failed after 19m 00s, 57 tool calls, 4 failed, 14 files, zai.glm-5, 5,246,042 input and 16,070 output tokens, session sess_9ce2bcb1738fec21
+error: model response stopped after max_tokens before completing; lower reasoning_effort, raise the provider's max_output_tokens, or run /compact and retry

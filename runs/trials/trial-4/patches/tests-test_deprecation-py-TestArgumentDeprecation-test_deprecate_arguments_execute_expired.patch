@@ -1,0 +1,50 @@
+From a3926aa1d1bf4d371d5e6fd5ee0883144247bb27 Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Tue, 22 Dec 2026 23:04:23 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+
+---
+ tests/test_parser.py | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/tests/test_parser.py b/tests/test_parser.py
+index bf5da2b..779cb73 100644
+--- a/tests/test_parser.py
++++ b/tests/test_parser.py
+@@ -7,6 +7,7 @@ import unittest
+ from io import StringIO
+ 
+ from knack.parser import CLICommandParser
++import argparse
+ from knack.commands import CLICommand
+ from knack.arguments import enum_choice_list
+ from tests.util import MockContext, redirect_io
+@@ -20,6 +21,8 @@ class TestParser(unittest.TestCase):
+ 
+     def tearDown(self):
+         self.io.close()
++        # Restore the error method to the original argparse.ArgumentParser.error
++        CLICommandParser.error = argparse.ArgumentParser.error
+ 
+     def test_register_simple_commands(self):
+         def test_handler1():
+@@ -41,9 +44,13 @@ class TestParser(unittest.TestCase):
+         args = parser.parse_args('sub-command the-second-name'.split())
+         self.assertIs(args.func, command2)
+ 
++        original_error = CLICommandParser.error
+         CLICommandParser.error = VerifyError(self,)
+-        parser.parse_args('sub-command'.split())
+-        self.assertTrue(CLICommandParser.error.called)
++        try:
++            parser.parse_args('sub-command'.split())
++            self.assertTrue(CLICommandParser.error.called)
++        finally:
++            CLICommandParser.error = original_error
+ 
+     def test_required_parameter(self):
+         def test_handler(args):  # pylint: disable=unused-argument
+-- 
+2.53.0
+
