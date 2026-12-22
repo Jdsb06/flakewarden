@@ -20,7 +20,7 @@ import type { RoundTarget } from "../scout/round.ts";
 import { wilsonInterval } from "../scout/stats.ts";
 import { checkpointSaver, runDurable } from "./durable.ts";
 import { diagnoseFlake, type Diagnosis } from "../diagnose/diagnose.ts";
-import { createFixWorktree, collectDiff, commitFix, sanitizeSlug } from "../fix/workspace.ts";
+import { createFixWorktree, collectDiff, commitFix, sanitizeSlug, checkoutState } from "../fix/workspace.ts";
 import { runFixer } from "../fix/fixer.ts";
 import { verifyFix, findFailingRound } from "../verify/verify.ts";
 import { reviewFix, type ReviewerResult } from "../agents/reviewer.ts";
@@ -173,10 +173,13 @@ export function createNightTools(deps: NightToolsDeps) {
         log.log("fix", `failed to create night branch: ${e}`);
       }
       
+      // Set when the agent escapes its worktree; nothing more is fixed after that.
+      let checkoutViolated = false;
       const gitHead = (dir: string): string =>
         execGit(["-C", dir, "rev-parse", "HEAD"]).trim();
 
       for (const flake of toFix) {
+        if (checkoutViolated) break;
         const nodeId = flake.node_id;
         // The tip moves every time a fix is accepted.
         if (nightBranchTip) nightBranchTip = gitHead(nightWorktreeDir);
@@ -342,6 +345,7 @@ export function createNightTools(deps: NightToolsDeps) {
           }
           // If in 'fixing' state already, no transition needed
 
+          const checkoutBefore = checkoutState(target.repoDir);
           const fixResult = await (capturedDeps.runFixerFn ?? runFixer)({
             worktreeDir: worktree.dir,
             pythonPath: target.python,
@@ -356,6 +360,18 @@ export function createNightTools(deps: NightToolsDeps) {
             logDir,
             attempt,
           });
+
+          if (checkoutState(target.repoDir) !== checkoutBefore) {
+            const reason = "SAFETY: the fixer changed the original checkout";
+            log.log("fix", `${reason} at ${target.repoDir}; nothing more will be fixed tonight`);
+            store.transitionFlake(nightId, nodeId, "fixing", "needs-human", {
+              attempts: attempt,
+              evidence_json: JSON.stringify({ diagnosis, reason }),
+            });
+            results.push({ nodeId, status: "needs-human", attempts: attempt, reason });
+            checkoutViolated = true;
+            break;
+          }
 
           if (fixResult.status === "rate-limited") {
             rateLimitRetries++;
@@ -500,7 +516,8 @@ export function createNightTools(deps: NightToolsDeps) {
             }
 
             fixAccepted = true;
-            // Commit fix
+            // Fold in any commits the agent made, so one commit holds the whole fix.
+            execGit(["-C", worktree.dir, "reset", "--soft", worktree.baseCommit]);
             commitFix({ dir: worktree.dir, message: `fix: resolve flaky ${nodeId}` });
             
             // 3. Cherry-pick the fix commit onto the night branch
@@ -569,7 +586,7 @@ export function createNightTools(deps: NightToolsDeps) {
           }
         }
 
-        if (!fixAccepted && attempt >= maxAttempts) {
+        if (!fixAccepted && !checkoutViolated && attempt >= maxAttempts) {
           // Get current status to transition correctly - need to ensure we're in verifying or fixing state
           try {
             let finalStatus = store.getFlake(nightId, nodeId)?.status;
@@ -674,7 +691,7 @@ export function createNightTools(deps: NightToolsDeps) {
             if (sonar) info += `, sonar: ${sonar.status}`;
             fixInfo = info;
           } else {
-            fixInfo = `❌ ${attempts} attempts, needs review`;
+            fixInfo = `❌ ${attempts} attempts, needs review${reason.startsWith("SAFETY") ? `: ${reason}` : ""}`;
           }
         }
 

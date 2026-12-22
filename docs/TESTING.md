@@ -32,5 +32,6 @@ FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
 | `runs/trials/trial-2` | Node read the API key differently from the shell |
 | `runs/trials/trial-3` | fix branch names collided across nights |
 | `runs/trials/trial-4` | first accepted fix: 0/300 failures, full suite passing |
+| `runs/trials/rehearsal-1` | every gate on; kill -9 and resume; 6 of 6 fixed by one change; 758 soak runs. Exposed the resume bug, and that Tirion had committed to the original checkout in trial-4 |
 
 Each failed trial led to a fix and, where possible, a test.

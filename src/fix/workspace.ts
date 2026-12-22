@@ -158,6 +158,23 @@ export function commitFix(opts: { dir: string; message: string }): void {
   }
 }
 
+/**
+ * Everything in the user's own checkout that a fixing agent must not change:
+ * the checked-out branch, every branch but flakewarden's, and the working tree.
+ */
+export function checkoutState(repoDir: string): string {
+  try {
+    const head = execGit(["-C", repoDir, "rev-parse", "--abbrev-ref", "HEAD"]);
+    const branches = execGit(["-C", repoDir, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"])
+      .split("\n")
+      .filter((line) => !line.startsWith("refs/heads/flakewarden/"))
+      .join("\n");
+    return `${head}${branches}\n${execGit(["-C", repoDir, "status", "--porcelain"])}`;
+  } catch {
+    return ""; // not a git repository: nothing to compare
+  }
+}
+
 /** A test id as a safe branch and file name: runs of other characters become one "-". */
 export function sanitizeSlug(s: string): string {
   return s.split(/[^a-zA-Z0-9_]+/u).filter(Boolean).join("-");

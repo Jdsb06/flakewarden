@@ -239,6 +239,7 @@ function formatPrompt(
 
   lines.push("## Rules");
   lines.push("- Your current directory is a private copy of the repository. Edit and run only there.");
+  lines.push("- Do not commit, switch branches or reset. Leave your change uncommitted.");
   lines.push("- Fix the root cause in the test or product code");
   lines.push("- Do NOT add retries, sleeps, skips, or xfail markers");
   lines.push("- Keep the diff small and focused");

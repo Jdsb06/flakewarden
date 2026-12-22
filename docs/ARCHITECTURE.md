@@ -39,9 +39,18 @@ All of these, in this order, per attempt (two attempts at most):
 5. **Review agent:** reads the diff, rerun numbers and SonarQube report; it can
    only reject.
 
+**One fix, several tests.** Accepted fixes accumulate on the night branch. Before
+calling Tirion for the next flaky test, the night verifies that test on the branch
+(300 reruns and the full suite). If it already passes, it is recorded as fixed by
+the earlier change and no model is called.
+
 A rejection returns its reasons to Tirion for the second attempt. After that the
 flake is reported as needing a human. An error, timeout or missing result at any
 gate rejects.
+
+If the original checkout differs after a Tirion call (checked-out branch, any
+non-flakewarden branch, or the working tree), the flake is marked for a human and
+nothing more is fixed that night.
 
 Accepted fixes are committed to the local branch `flakewarden/night-<id>` and
 saved as patches. Nothing is pushed or merged.

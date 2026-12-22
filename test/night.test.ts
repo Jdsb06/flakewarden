@@ -420,3 +420,60 @@ test("an attempt cut off mid-way is run again after a restart", async () => {
   store.close();
   rmSync(dir, { recursive: true, force: true });
 });
+
+test("a fixer that touches the original checkout stops the fixing", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "fw-fix-escape-"));
+  const repoDir = path.join(dir, "repo");
+  mkdirSync(repoDir, { recursive: true });
+  writeFileSync(path.join(repoDir, "file.txt"), "initial");
+  gitRepo(repoDir);
+
+  const store = openStore(path.join(dir, "state.db"));
+  const runsDir = path.join(dir, "runs");
+  const log = new NightLog({ runsDir, nightId: "escape1", store });
+  const ids = ["test_e.py::test_one", "test_e.py::test_two"];
+  let fixerCalls = 0;
+  let verifyCalls = 0;
+
+  const result = await runNight({
+    store,
+    log,
+    target: { repoDir, python: "python3", pytestArgs: [], timeoutSec: 60, loadWorkers: 0 },
+    nightId: "escape1",
+    hours: 0.001,
+    maxRounds: 1,
+    maxFixes: 2,
+    workDir: dir,
+    runsDir,
+    runScoutFn: async () => {
+      for (const id of ids) store.upsertFlake("escape1", id, "confirmed");
+      return { roundsRun: 1, candidates: [] };
+    },
+    diagnoseFlakeFn: async (input: { nodeId: string }) => ({
+      nodeId: input.nodeId,
+      cause: "nondeterministic-alone" as const,
+      polluters: [],
+      summary: "s",
+      reproCommand: "pytest",
+      evidence: { aloneRuns: 1, aloneFailures: 1, prefixRuns: 0, prefixFailures: 0, loadRuns: 0, loadFailures: 0 },
+    }),
+    runFixerFn: async () => {
+      fixerCalls++;
+      writeFileSync(path.join(repoDir, "file.txt"), "changed by the agent");
+      return { status: "completed" as const, resultPath: path.join(dir, "result.json") };
+    },
+    verifyFixFn: async () => {
+      verifyCalls++;
+      return { ok: true, runs: 300, failures: 0, fullSuiteOk: true, upperBound95: 0.01, reasons: [] };
+    },
+    runSoakFn: async () => ({ runs: 0, failures: 0, failingTests: [] }),
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(fixerCalls, 1);
+  assert.equal(verifyCalls, 0);
+  const statuses = ids.map((id) => store.getFlake("escape1", id)?.status).sort();
+  assert.deepEqual(statuses, ["confirmed", "needs-human"]);
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});

@@ -1,0 +1,16 @@
+# Pull-the-plug during rehearsal-1 (output of the commands Claude Code ran)
+## before, 2026-12-23T00:38:33+05:30
+    PID    PPID ELAPSED COMMAND
+1007391 1007383     892 node /tmp/claude-1000/s/477121624682/scratchpad/snap/src/cli.ts night --target knack --night-id rehearsal-1 --hours 0.75 --max-fixes 6
+1022990 1007391       0 /home/jdsb/Desktop/BiULding/Hackathons/nightshift-wemakedevs.org/work/knack/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts= --report-log=/tmp/verify-JBNyxt/report
+## flake states before
+accepted tests/test_cli_scenarios.py::TestCLIScenarios::test_case_insensitive_command_path
+accepted tests/test_command_with_configured_defaults.py::TestCommandWithConfiguredDefaults::test_no_configured_default_on_required_arg
+fixing tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+confirmed tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_options_execute_expired
+confirmed tests/test_help.py::TestHelp::test_help_extra_params
+confirmed tests/test_help.py::TestHelp::test_help_missing_params
+## kill -9 1007391 1022990 
+## after, 2026-12-23T00:38:36+05:30
+processes left:
+none

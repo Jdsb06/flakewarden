@@ -37,10 +37,13 @@ flowchart LR
 - **Review agent** (Omega) reads the diff, the rerun numbers and the SonarQube
   report. It can only reject, never overrule a failed check.
 - **Soak** keeps rerunning the suite with the accepted fixes until the night ends.
+- **One fix, several tests:** before calling Tirion again, the night checks whether
+  an accepted change already cures the next flaky test.
 
 Flakewarden never edits your checked-out files or your default branch. Accepted fixes
 land on a local branch `flakewarden/night-<id>` and as patch files under
-`runs/<id>/patches/`, for a person to review in the morning.
+`runs/<id>/patches/`, for a person to review in the morning. It compares your
+checkout before and after every Tirion call and stops fixing if anything changed.
 
 ## Results so far
 
@@ -50,6 +53,9 @@ Measured on [microsoft/knack](https://github.com/microsoft/knack) at `52f769a`
 - The Scout found 6 order-dependent flaky tests in 9 rounds.
 - The first accepted fix (`runs/trials/trial-4`): one test file changed (+9/-2),
   0 failures in 300 reruns, full suite passing.
+- Rehearsal (`runs/trials/rehearsal-1`): one change cured all 6 flaky tests with
+  every gate on; the night survived `kill -9` and resumed; 758 soak runs without
+  a failure. It started one commit past upstream, see its notes.
 
 ## Quick start
 
