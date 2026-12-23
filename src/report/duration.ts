@@ -7,7 +7,7 @@
 export function formatDuration(startIso: string, finishIso: string): string {
   const start = new Date(startIso).getTime();
   const finish = new Date(finishIso).getTime();
-  if (isNaN(start) || isNaN(finish) || finish < start) {
+  if (Number.isNaN(start) || Number.isNaN(finish) || finish < start) {
     return "0m";
   }
   const totalMinutes = Math.floor((finish - start) / 60000);

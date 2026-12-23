@@ -120,3 +120,4 @@ Real runs are listed in `docs/TESTING.md`.
 - Claude Code also added the Investigator's second try and `scripts/demo.sh`.
 - Tirion (GLM-5) added the Duration line to the morning report, with tests, after
   checking SonarQube through its MCP server.
+  Claude Code fixed the two minor SonarQube findings in it.
