@@ -36,9 +36,10 @@ FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
 | `runs/trials/trial-3` | fix branch names collided across nights |
 | `runs/trials/trial-4` | first accepted fix: 0/300 failures, full suite passing |
 | `runs/trials/rehearsal-1` | every gate on; kill -9 and resume; 6 of 6 fixed by one change; 758 soak runs. Exposed the resume bug, and that Tirion had committed to the original checkout in trial-4 |
-
 | `runs/trials/pdir2-1` | second project: 1 of 4 fixed. The other 3 were correct fixes that the diff guard wrongly refused (fixed, with a test) |
 | `runs/trials/pdir2-2` | same project after the fix: 6 of 6 fixed on the first attempt; memory recalled |
 | `runs/trials/pdir2-plug` | `kill -9` of the night and Tirion mid-fix, then the same command: the finished fix was skipped and the investigation reused; 3 of 3 selected tests fixed (the review agent rejected the first try at one), 607 soak runs without a failure |
+| `runs/night-20261223` | 6 h 30 m unattended: 6 of 6 fixed; 19,520 soak runs; failures from 02:56 to 03:08 caused by a second run sharing `/tmp` (see `runs/night-20261223-notes.md`) |
+| `runs/night-20261223-final` | 6 h 30 m unattended, every feature: 6 of 6 fixed by one Tirion change; 19,779 soak runs, no failures |
 
 Each failed trial led to a fix and, where possible, a test.

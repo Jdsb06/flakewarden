@@ -1,0 +1,67 @@
+From e12a12619134d5cfe4b6d2857ee71ca9ac12e55b Mon Sep 17 00:00:00 2001
+From: flakewarden <flakewarden@localhost>
+Date: Wed, 23 Dec 2026 03:30:15 +0530
+Subject: [PATCH] fix: resolve flaky
+ tests/test_deprecation.py::TestArgumentDeprecation::test_deprecate_arguments_execute_expired
+
+---
+ tests/test_parser.py | 22 +++++++++++++---------
+ 1 file changed, 13 insertions(+), 9 deletions(-)
+
+diff --git a/tests/test_parser.py b/tests/test_parser.py
+index bf5da2b..f8109ea 100644
+--- a/tests/test_parser.py
++++ b/tests/test_parser.py
+@@ -5,6 +5,7 @@
+ 
+ import unittest
+ from io import StringIO
++from unittest import mock
+ 
+ from knack.parser import CLICommandParser
+ from knack.commands import CLICommand
+@@ -41,9 +42,10 @@ class TestParser(unittest.TestCase):
+         args = parser.parse_args('sub-command the-second-name'.split())
+         self.assertIs(args.func, command2)
+ 
+-        CLICommandParser.error = VerifyError(self,)
+-        parser.parse_args('sub-command'.split())
+-        self.assertTrue(CLICommandParser.error.called)
++        error_mock = VerifyError(self,)
++        with mock.patch.object(CLICommandParser, 'error', error_mock):
++            parser.parse_args('sub-command'.split())
++            self.assertTrue(error_mock.called)
+ 
+     def test_required_parameter(self):
+         def test_handler(args):  # pylint: disable=unused-argument
+@@ -60,9 +62,10 @@ class TestParser(unittest.TestCase):
+         args = parser.parse_args('test command --req yep'.split())
+         self.assertIs(args.func, command)
+ 
+-        CLICommandParser.error = VerifyError(self)
+-        parser.parse_args('test command'.split())
+-        self.assertTrue(CLICommandParser.error.called)
++        error_mock = VerifyError(self)
++        with mock.patch.object(CLICommandParser, 'error', error_mock):
++            parser.parse_args('test command'.split())
++            self.assertTrue(error_mock.called)
+ 
+     def test_nargs_parameter(self):
+         def test_handler():
+@@ -79,9 +82,10 @@ class TestParser(unittest.TestCase):
+         args = parser.parse_args('test command --req yep nope'.split())
+         self.assertIs(args.func, command)
+ 
+-        CLICommandParser.error = VerifyError(self)
+-        parser.parse_args('test command -req yep'.split())
+-        self.assertTrue(CLICommandParser.error.called)
++        error_mock = VerifyError(self)
++        with mock.patch.object(CLICommandParser, 'error', error_mock):
++            parser.parse_args('test command -req yep'.split())
++            self.assertTrue(error_mock.called)
+ 
+     def _enum_parser(self):
+         from enum import Enum
+-- 
+2.53.0
+

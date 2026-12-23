@@ -6,7 +6,7 @@ first; use a new `--night-id` for every take.
 ## Before recording
 - Laptop on power. Terminal font large, window wide, opened in this folder.
 - Browser tabs: the README diagram, SonarQube Cloud `Jdsb06_flakewarden` and
-  `Jdsb06_flakewarden-knack`, the morning report of the official night.
+  `Jdsb06_flakewarden-knack`, `runs/night-20261223-final-morning-report.md`.
 
 ## 0:00 to 0:20: the problem
 "Flaky tests pass and fail on the same code. Flakewarden hunts them at night, has
@@ -14,7 +14,13 @@ Tirion fix them, and keeps a fix only if it can prove itself."
 Show the diagram in the README.
 
 ## 0:20 to 0:55: Tirion building, with SonarQube checks
-In an interactive `tirion` session in this folder, ask:
+Start an interactive Tirion session in this folder:
+
+```bash
+set -a; . ./.env; set +a; tirion --build-provider-profile mantle --build-base-model zai.glm-5
+```
+
+Then ask:
 
 > Use the sonarqube tools to show the quality gate and open issues of
 > Jdsb06_flakewarden, and tell me what you would improve.
@@ -42,6 +48,6 @@ It needs `work/pdir2` set up (see the README) and refuses to run while another
 night is running from the same folder.
 
 ## 2:25 to 3:00: what you get in the morning
-Show from the official night: the morning report, one patch, the SonarQube
+Show from the unattended run: the morning report, one patch, the SonarQube
 project for fixes, and `runs/trials/pdir2-2/` for the "why it was flaky" section.
 "Built with Tirion, SonarQube Cloud and Omega. Code and every run log are public."

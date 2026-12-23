@@ -109,3 +109,12 @@ Who wrote what:
   - `deploy/night.sh`, docs.
 
 Real runs are listed in `docs/TESTING.md`.
+
+## 2026-12-23: unattended runs
+
+- `runs/night-20261223` (01:15 to 07:45 IST) and `runs/night-20261223-final`
+  (03:21 to 09:51 IST). Claude Code launched them and read their logs.
+- Claude Code started a second knack run while the first was soaking; they shared
+  `/tmp/knack_temp` and both saw false failures. It stopped the second and added a
+  temporary directory per night (`src/night-tmp.ts`, by Claude Code).
+- Claude Code also added the Investigator's second try and `scripts/demo.sh`.

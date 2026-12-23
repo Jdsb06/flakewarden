@@ -56,7 +56,22 @@ checkout before and after every Tirion call and stops fixing if anything changed
 
 All logs are in `runs/`, failed trials included.
 
-On [microsoft/knack](https://github.com/microsoft/knack) at `52f769a` (245 tests):
+**The unattended run** ([log](runs/night-20261223-final.log),
+[morning report](runs/night-20261223-final-morning-report.md)), knack at
+`52f769a`, 23 December, 03:21 to 09:51 IST with nobody touching it:
+
+- 6 order-dependent flaky tests found, each failing in about half of 60 runs.
+- One Tirion fix (one test file, +13/-9: restore a patched method with
+  `mock.patch.object`) passed 300 reruns, the full suite, the SonarQube gate and
+  the review agent. It also cured the other 5, each checked with 300 reruns.
+- 19,779 soak runs of the full suite afterwards, no failures.
+
+An earlier run the same night (`runs/night-20261223`) also fixed all 6. Its soak
+logged failures between 02:56 and 03:08, while a second run started by mistake on
+the same machine was deleting its temporary files. See
+[the notes](runs/night-20261223-notes.md).
+
+Earlier trials on [microsoft/knack](https://github.com/microsoft/knack) at `52f769a` (245 tests):
 
 - The Scout found 6 order-dependent flaky tests in 9 rounds.
 - The first accepted fix (`runs/trials/trial-4`): one test file changed (+9/-2),

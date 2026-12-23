@@ -9,6 +9,9 @@
 /.worktrees/
 /work/
 
+# demo takes (scripts/demo.sh)
+/runs/demo-*
+
 # node / python
 node_modules/
 dist/

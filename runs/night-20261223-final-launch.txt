@@ -1,0 +1,6 @@
+Unattended run with all features, launched by Claude Code.
+Run from a copy of the repository; night-20261223 was still soaking in the main checkout.
+launched:            2026-12-23T03:21:30+05:30
+flakewarden commit:  87c00155015ed7f2381704972ab0a8e0d05f0439
+target commit:       52f769a135a2c18326e025f510c031c99dfc5f69
+command:             node src/cli.ts night --target knack --night-id night-20261223-final --hours 6.5 --max-rounds 60 --max-fixes 6
