@@ -13,6 +13,7 @@ for pid in $(pgrep -f -- 'node src/cli.ts night ' || true); do
   fi
 done
 
+mkdir -p state runs   # not there yet in a fresh clone
 id="demo-$(date +%H%M%S)"
 cmd=(node src/cli.ts night --target pdir2 --night-id "$id" --hours 0.2 --max-fixes 2)
 log="runs/$id.log"
