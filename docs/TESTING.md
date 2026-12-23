@@ -15,6 +15,11 @@ are skipped without it:
 FLAKEWARDEN_TEST_PYTHON=$PWD/work/knack/.venv/bin/python npm test
 ```
 
+With real pytest the run takes about eight minutes: one integration test reruns
+a tiny suite 600 times. Last run, 23 December: 151 tests; 150 passed in the full
+run, and the remaining one passed on its own in 283 s after hitting a 300 s
+limit set on the command line.
+
 ## What the tests cover
 - Flake statistics, report-log parsing, state transitions, night log.
 - Order bisection against a fixture repository with a known polluter.

@@ -52,10 +52,15 @@ testing and small fixes.
   before completing", and a dropped connection ended a run with exit 75.
 - Vortex was not available to a free SonarQube organisation, and we could not
   find how hackathon participants get it.
+- With `TIRION_VORTEX_ORGANIZATION` set, a SonarQube project key in the prompt
+  reached the model as `<redacted:derived_secret>` (likely because the key
+  contains the organisation name). The model then guessed two wrong keys.
 
 **SonarQube**
 - The MCP server's local snippet analysis reported 0 issues for code with obvious
   smells, so we relied on SonarQube Cloud analysis.
+- Searching issues with a project key that does not exist returns success with 0
+  issues, so an agent reads it as a clean project. An error would be safer.
 
 **Omega**
 - `omega chat` with Gemini failed because it sends `prompt_cache_key`.
