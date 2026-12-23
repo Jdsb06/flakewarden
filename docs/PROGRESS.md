@@ -118,3 +118,5 @@ Real runs are listed in `docs/TESTING.md`.
   `/tmp/knack_temp` and both saw false failures. It stopped the second and added a
   temporary directory per night (`src/night-tmp.ts`, by Claude Code).
 - Claude Code also added the Investigator's second try and `scripts/demo.sh`.
+- Tirion (GLM-5) added the Duration line to the morning report, with tests, after
+  checking SonarQube through its MCP server.

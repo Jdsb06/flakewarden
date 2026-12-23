@@ -14,6 +14,7 @@ import * as path from "node:path";
 import { execGit } from "../fix/git.ts";
 import type { FlakeStore } from "../state/store.ts";
 import type { NightLog } from "../log/night-log.ts";
+import { formatDuration } from "../report/duration.ts";
 import { runCommand } from "../scout/process.ts";
 import { runScout } from "../scout/scout.ts";
 import type { RoundTarget } from "../scout/round.ts";
@@ -860,6 +861,7 @@ export function createNightTools(deps: NightToolsDeps) {
 - **Commit**: ${night?.commit_sha ?? "unknown"}
 - **Start**: ${night?.started_at ?? ""}
 - **Finish**: ${finishedAt}
+- **Duration**: ${formatDuration(night?.started_at ?? "", finishedAt)}
 - **Rounds Run**: ${roundsRun}
 - **Tests Seen**: ${totalTests}
 - **Night Branch**: ${soakBranch || "none"}
